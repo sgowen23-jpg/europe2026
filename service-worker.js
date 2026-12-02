@@ -1,10 +1,11 @@
-const CACHE_VERSION = 'hatzing26-v10';
+const CACHE_VERSION = 'hatzing26-v11';
 const RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 const CORE_ASSETS = [
   './',
   './index.html',
   './games.html',
   './chess.html',
+  './rummy.html',
   './diary.html',
   './diary-render.js',
   './trip-map.js',
