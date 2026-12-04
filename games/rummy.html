@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Rummy</title>
+<meta name="theme-color" content="#5a3216">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rummy">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--hw:68px;--mw:40px;--pw:58px;--glow:#7fd8ff;--lime:#c6f24e;--accent:#e3b448;--ink:#f3f7f2;--muted:#a9c7b5;--line:#2f7350;--panel:#1b4a35;--panel-2:#22603f;--accent-soft:#5a5a2c}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;
+    background-color:#6b3e1f;
+    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 2px,transparent 2px 11px),repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 23px),linear-gradient(90deg,#5a3216,#8a5428 30%,#7a4521 62%,#5a3216)}
+  .app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 10px 0}
+
+  .top{display:flex;align-items:flex-start;gap:4px;min-height:80px}
+  .ico{background:rgba(0,0,0,.25);border:0;color:#f3e9dc;border-radius:10px;width:38px;height:34px;font-size:18px;cursor:pointer;flex:none}
+  .rinfo{flex:none;width:38px;font-size:10px;color:#f3e9dc;text-align:center;line-height:1.25;opacity:.85;padding-top:2px}
+  .opps{flex:1;display:flex;gap:6px;justify-content:center;min-width:0}
+  .oppbox{flex:1;max-width:230px;display:flex;flex-direction:column;align-items:center;position:relative;min-width:0}
+  .fan{position:relative;height:46px;width:100%}
+  .fan .card{position:absolute;top:0;width:32px;height:45px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:rgba(36,18,6,.9);border:2px solid #2a1607;border-radius:10px;padding:2px 9px;color:#fff;font-size:13px;font-weight:600;margin-top:-8px;z-index:2;white-space:nowrap;max-width:100%}
+  .badge b{color:#fff;font-variant-numeric:tabular-nums}
+  .badge.turn{border-color:var(--lime);box-shadow:0 0 10px var(--lime)}
+  .bub{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);background:#e3f4ff;color:#12324a;border:1px solid #9cc9e6;
+    border-radius:10px;padding:4px 9px;font-size:12px;font-weight:700;max-width:170px;width:max-content;text-align:center;box-shadow:0 3px 8px rgba(0,0,0,.35);z-index:40;animation:pop .18s ease-out}
+  .bub .em{font-size:18px;margin-right:4px;vertical-align:-2px}
+  @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}}
+
+  .felt{flex:1;min-height:0;background:radial-gradient(ellipse at 50% 35%,#1f8f3c,#13692a 85%);border-radius:18px;position:relative;padding:8px 8px 10px;display:flex;flex-direction:column;
+    box-shadow:inset 0 0 0 3px rgba(0,0,0,.22),inset 0 8px 22px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.45)}
+  .status{align-self:center;background:rgba(0,0,0,.3);color:#eef8ee;font-size:12.5px;font-weight:600;border-radius:12px;padding:5px 11px;max-width:94%;text-align:center;min-height:26px;line-height:1.3}
+  .status.you{background:rgba(198,242,78,.22)}
+  .status.bot{background:rgba(0,0,0,.4)}
+  .melds{display:flex;flex-wrap:wrap;gap:8px 10px;align-content:flex-start;margin-top:8px;flex:1;min-height:0;overflow:hidden}
+  .melds .empty{width:100%;color:rgba(255,255,255,.45);font-size:12px;text-align:center;margin-top:30px}
+  .meld{display:flex;padding:3px;border-radius:8px;border:2px solid transparent;cursor:pointer;width:max-content;max-width:100%;flex:none}
+  .meld.target{border-color:var(--accent);background:rgba(227,180,72,.18)}
+  .meld.armed{border-color:var(--glow);background:rgba(127,216,255,.2)}
+  .meld .card{width:var(--mw);height:calc(var(--mw)*1.4);margin-right:calc(var(--mw)*-.6)}
+  .meld .card:last-child{margin-right:0}
+  .piles{display:flex;gap:10px;justify-content:flex-end;padding-top:6px}
+  .pile{cursor:pointer;border-radius:9px;padding:3px;background:rgba(0,0,0,.14)}
+  .pile .slot{width:var(--pw);height:calc(var(--pw)*1.4);border-radius:7px;position:relative}
+  .pile.glow{box-shadow:0 0 0 2px var(--lime),0 0 12px rgba(198,242,78,.6)}
+  .pile.hint{box-shadow:0 0 0 3px var(--glow)}
+  .pile.drop{box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,.6)}
+  .pile.armed{box-shadow:0 0 0 3px var(--glow),0 0 14px var(--glow)}
+
+  .card{border-radius:5px;position:relative;flex:none;box-shadow:0 2px 5px rgba(0,0,0,.35);background:#fff}
+  .card img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+  .card .cnt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:800;text-shadow:0 1px 3px #000}
+  .hand .card,.pile{touch-action:none}
+  .card.dragging{transition:none!important;box-shadow:0 14px 26px rgba(0,0,0,.5)!important;pointer-events:none;will-change:transform}
+  .pile.over{box-shadow:0 0 0 3px #fff,0 0 18px rgba(255,255,255,.8)}
+  .meld.over{border-color:#fff;background:rgba(255,255,255,.18)}
+  .felt.over{box-shadow:inset 0 0 0 3px rgba(198,242,78,.7),inset 0 8px 22px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.45)}
+  .hand.over{background:rgba(198,242,78,.12);border-radius:12px}
+  .ghost{position:fixed;z-index:60;pointer-events:none;transition:left .4s cubic-bezier(.2,.8,.2,1),top .4s cubic-bezier(.2,.8,.2,1),width .4s,height .4s}
+
+  .bar{display:flex;align-items:center;justify-content:center;padding:8px 0 2px;position:relative;min-height:40px}
+  .pill{background:#2f62c9;border:2px solid #1d3f8a;color:#fff;border-radius:16px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+  #undoBtn{position:absolute;left:0}
+  #sortBtn{position:absolute;right:0}
+  .badge.me{margin:0;font-size:15px;padding:3px 12px}
+
+  .handwrap{position:relative;height:calc(var(--hw)*1.4 + 26px);flex:none}
+  .hand{position:absolute;left:0;right:0;bottom:0;height:100%}
+  .hand .card{position:absolute;bottom:0;width:var(--hw);height:calc(var(--hw)*1.4);transition:bottom .12s;cursor:pointer}
+  .hand .card.mglow{bottom:8px;box-shadow:0 0 0 3px var(--lime),0 0 16px rgba(198,242,78,.8);animation:mg 1.6s ease-in-out infinite}
+  @keyframes mg{50%{box-shadow:0 0 0 3px var(--lime),0 0 6px rgba(198,242,78,.4)}}
+  .hand .card.sel{bottom:20px;box-shadow:0 0 0 2px var(--accent),0 6px 10px rgba(0,0,0,.45)}
+  .hand .card.glow{box-shadow:0 0 0 2px rgba(127,216,255,.75),0 0 12px rgba(127,216,255,.6)}
+  .hand .card.hint{box-shadow:0 0 0 3px var(--glow),0 4px 8px rgba(0,0,0,.4)}
+  .hand .card.locked::after{content:"";position:absolute;right:4px;bottom:4px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px #fff}
+  .fabs{position:absolute;left:50%;top:-30px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;pointer-events:none}
+  .fabs>*{pointer-events:auto}
+  .fab{width:50px;height:50px;border-radius:50%;background:#2f62c9;border:3px solid #fff;color:#fff;font-size:26px;font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:pointer;display:none;animation:bob 1.2s ease-in-out infinite}
+  .goout{background:#2fa84f;border:2px solid #fff;color:#fff;border-radius:18px;padding:9px 18px;font-weight:800;font-size:15px;cursor:pointer;display:none;box-shadow:0 3px 10px rgba(0,0,0,.45);animation:bob 1.2s ease-in-out infinite;font-family:inherit}
+  @keyframes bob{50%{transform:translateY(-4px)}}
+
+  .nav{display:flex;justify-content:space-around;background:linear-gradient(#3a220f,#22130a);margin:4px -10px 0;padding:5px 4px calc(5px + env(safe-area-inset-bottom));border-top:2px solid #1a0e06}
+  .nav a,.nav button{background:none;border:0;color:#f3e9dc;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;padding:3px 6px;cursor:pointer;font-family:inherit;min-width:54px}
+  .nav i{font-style:normal;font-size:20px;line-height:1.2}
+  .nav button:disabled{opacity:.4}
+  .nav .armed{color:var(--glow)}
+
+  .overlay{position:fixed;inset:0;background:rgba(10,6,2,.7);display:none;align-items:center;justify-content:center;z-index:70;padding:16px}
+  .overlay.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:340px;text-align:center}
+  .modal h2{font-size:22px;margin-bottom:4px;color:var(--accent)}
+  .modal p{color:var(--muted);font-size:14px;margin-bottom:12px}
+  .res{text-align:left;margin-bottom:14px}
+  .res .r{padding:8px 2px;border-bottom:1px solid var(--line)}
+  .res .r .h{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+  .res .r.win .h{color:var(--accent)}
+  .res .mcs{display:flex;margin-top:5px;min-height:0}
+  .res .mc{width:24px;height:34px;margin-right:-9px;border-radius:3px}
+  .modal button,.sheet button.done{width:100%;background:var(--accent);border:0;color:#2a2005;font-weight:800;font-size:15px;border-radius:12px;padding:12px;cursor:pointer;font-family:inherit}
+
+  .sheet{position:fixed;inset:0;background:rgba(10,6,2,.7);display:none;z-index:65;align-items:flex-end;justify-content:center}
+  .sheet.show{display:flex}
+  .sheetbox{background:var(--panel);border-radius:18px 18px 0 0;width:100%;max-width:480px;max-height:88dvh;display:flex;flex-direction:column}
+  .sheethd{padding:14px 16px 10px;font-weight:800;font-size:18px;text-align:center;border-bottom:1px solid var(--line)}
+  .sheetbd{overflow-y:auto;padding:4px 16px 12px;flex:1}
+  .sheetft{padding:10px 16px calc(12px + env(safe-area-inset-bottom))}
+  .panel{display:none}.panel.show{display:block}
+  .sec{font-size:12px;font-weight:700;color:var(--accent);padding:14px 2px 6px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+  .sec:first-child{border-top:0}
+  .sec small{color:var(--muted);font-weight:500}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:10px 2px;border-top:1px solid rgba(47,115,80,.6);gap:10px}
+  .row .label{font-size:14px;font-weight:500;min-width:0}
+  .row .label small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:2px}
+  .row .num{font-weight:700;font-variant-numeric:tabular-nums}
+  .seg{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+  .seg button{border:0;border-radius:0;background:transparent;padding:8px 10px;font-size:13px;color:var(--ink);font-weight:600;font-family:inherit;cursor:pointer}
+  .seg button.active{background:var(--accent);color:#2a2005}
+  .tg{width:46px;height:27px;border-radius:20px;background:var(--panel-2);border:1px solid var(--line);position:relative;cursor:pointer;flex:none}
+  .tg::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:var(--muted);transition:transform .15s}
+  .tg.on{background:var(--accent-soft)}
+  .tg.on::after{transform:translateX(19px);background:var(--accent)}
+  .rule{border-top:1px solid rgba(47,115,80,.6)}
+  .rule summary{list-style:none;padding:12px 2px;font-size:15px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between}
+  .rule summary::-webkit-details-marker{display:none}
+  .rule summary::after{content:"›";color:var(--muted);font-size:18px;line-height:1}
+  .rule[open] summary::after{transform:rotate(90deg)}
+  .rule .txt{font-size:13.5px;color:var(--muted);line-height:1.55;padding:0 2px 12px}
+  .rule .txt b{color:var(--ink)}
+  .lvl{height:8px;border-radius:6px;background:var(--panel-2);overflow:hidden;margin:4px 2px 8px}
+  .lvl i{display:block;height:100%;background:var(--accent);border-radius:6px}
+  .resetbtn{width:100%;margin-top:8px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:11px;font-weight:700;font-family:inherit;cursor:pointer}
+  .resetbtn.armed{background:#c8312f;border-color:#c8312f}
+  canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:75}
+
+  /* ---- warm theme ---- */
+  body{font-family:'Nunito',ui-rounded,'SF Pro Rounded','Segoe UI',system-ui,sans-serif;
+    background-color:#7a4520;
+    background-image:radial-gradient(ellipse at 50% 40%,rgba(255,190,120,.18),transparent 70%),
+      repeating-linear-gradient(92deg,rgba(60,25,5,.12) 0 3px,transparent 3px 13px),
+      repeating-linear-gradient(88deg,rgba(255,220,170,.05) 0 1px,transparent 1px 29px),
+      linear-gradient(90deg,#5e3214,#9a5e2c 28%,#8a4f24 55%,#a2652f 75%,#5e3214)}
+  .felt{border-radius:26px;background:
+      radial-gradient(ellipse at 50% 30%,rgba(255,255,220,.13),transparent 60%),
+      repeating-radial-gradient(circle at 30% 20%,rgba(0,0,0,.025) 0 1px,transparent 1px 3px),
+      radial-gradient(ellipse at 50% 40%,#27a046,#16752f 70%,#0f5a23);
+    box-shadow:inset 0 0 0 4px rgba(40,20,5,.35),inset 0 0 0 7px rgba(255,210,150,.12),inset 0 10px 30px rgba(0,0,0,.4),0 6px 16px rgba(30,10,0,.55),0 0 0 3px #4a2a10}
+  .card{border-radius:7px;box-shadow:0 3px 8px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.3)}
+  .meld .card{box-shadow:-2px 2px 5px rgba(0,0,0,.28)}
+  .meld{border-radius:12px}
+  .badge{background:linear-gradient(#4a2a12,#2a1406);border:2px solid #e3b448;border-radius:14px;box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18);font-weight:800}
+  .badge.turn{border-color:var(--lime);box-shadow:0 0 0 2px rgba(198,242,78,.35),0 0 14px rgba(198,242,78,.8)}
+  .pill{background:linear-gradient(#5b8ef0,#2f62c9 55%,#2552ad);border:2px solid #fff;border-radius:20px;box-shadow:0 3px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.5);font-weight:800;padding:6px 14px}
+  .status{border-radius:16px;background:rgba(10,40,15,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);font-weight:700}
+  .status.you{background:rgba(198,242,78,.25)}
+  .bub{border-radius:16px;background:#fff;color:#2a2a2a;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.4);font-weight:800}
+  .bub::before{content:"";position:absolute;left:50%;top:-7px;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#fff}
+  .pile{background:rgba(0,0,0,.12);border-radius:12px}
+  .pile .slot .under{position:absolute;inset:0;border-radius:7px}
+  .nav{background:linear-gradient(#5a3418,#2e1808);border-top:2px solid #e3b448;box-shadow:0 -4px 12px rgba(0,0,0,.4)}
+  .nav i{filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+  .ico{background:linear-gradient(#5a3418,#3a200c);border:2px solid #e3b448;border-radius:14px;box-shadow:0 3px 6px rgba(0,0,0,.4)}
+  .hand .card{transform:rotate(var(--rot,0deg));transform-origin:50% 120%;transition:bottom .16s cubic-bezier(.3,1.4,.5,1)}
+  .hand .card.sel,.hand .card.mglow{bottom:auto}
+  .modal,.sheetbox{background:linear-gradient(#245c40,#1a4632);border:2px solid #e3b448}
+  .modal{border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  .modal button,.sheet button.done{background:linear-gradient(#f2cd6a,#e3b448 55%,#c99a2e);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6);border-radius:16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <button class="ico" id="gearBtn" aria-label="Settings">⚙︎</button>
+    <div class="opps" id="opps"></div>
+    <div class="rinfo" id="roundInfo"></div>
+  </div>
+
+  <div class="felt" id="felt">
+    <div class="status" id="status"><span id="statusMsg">Dealing…</span></div>
+    <div class="melds" id="table"></div>
+    <div class="piles">
+      <div class="pile" id="stockPile"><div class="slot" id="stockSlot"></div></div>
+      <div class="pile" id="discardPile"><div class="slot" id="discardSlot"></div></div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="pill" id="undoBtn">↶ Undo</button>
+    <div class="badge me" id="meBadge">You <b id="myScore">0</b></div>
+    <button class="pill" id="sortBtn">⇅ Sort</button>
+  </div>
+
+  <div class="handwrap">
+    <div class="fabs"><button class="fab" id="meldFab" aria-label="Meld selected cards">↑</button><button class="goout" id="goOut">Go Out</button></div>
+    <div class="hand" id="hand"></div>
+  </div>
+
+  <nav class="nav">
+    <a href="index.html"><i>🎲</i>Games</a>
+    <button id="infoBtn"><i>ℹ️</i>Rules</button>
+    <button id="newBtn"><i>🃏</i><span id="newLbl">New game</span></button>
+    <button id="hintBtn"><i>💡</i>Hint</button>
+    <button id="statsBtn"><i>🏆</i>Stats</button>
+  </nav>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="sheetbox">
+    <div class="sheethd" id="sheetTitle">Settings</div>
+    <div class="sheetbd">
+      <div class="panel" id="optBody"></div>
+      <div class="panel" id="statsBody"></div>
+      <div class="panel" id="rulesBody">
+        <details class="rule" open style="border-top:0"><summary>Basic rules</summary><div class="txt">
+          Each player gets 10 cards with 2 players, or 7 cards with 3 or 4. One card starts the discard pile.<br><br>
+          <b>On your turn:</b> tap the draw pile or the discard pile to pick up a card. Then put down any melds, add cards to melds on the table, and finish by discarding one card.<br><br>
+          <b>Tap to play:</b> glowing cards are playable. Tap one and its meld goes down, or it's added to a meld on the table (swapping out a Joker if it can). Tap a card you can't use to discard it.<br>
+          <b>Drag or flick:</b> drag cards onto the table, a meld or the discard pile. A quick flick up discards a single card.<br>
+          <b>Pick your own:</b> press and hold cards to select them, then tap the arrow, a meld or the discard pile.<br><br>
+          <b>Going out:</b> the round ends when someone plays their last card, either into a meld or as their discard.<br><br>
+          <b>Scoring:</b> the winner scores the cards left in everyone else's hand. Ace 1, 2–10 face value, J/Q/K 10, Joker 15. First to the winning score takes the game.<br><br>
+          You can't throw back the card you just picked up from the discard pile (it has a gold dot).
+        </div></details>
+        <details class="rule"><summary>Terminology</summary><div class="txt">
+          <b>Draw pile:</b> the face-down stack.<br>
+          <b>Discard pile:</b> the face-up stack. Only the top card can be taken.<br>
+          <b>Meld:</b> a set or a run put on the table.<br>
+          <b>Set:</b> 3 or 4 cards of the same rank, all different suits.<br>
+          <b>Run:</b> 3 or more cards in a row of one suit. Ace can be low (A-2-3) or high (Q-K-A), but can't wrap round.<br>
+          <b>Joker:</b> wild, stands in for any card.<br>
+          <b>Lay off:</b> add cards to any meld on the table, yours or anyone's.<br>
+          <b>Going Rummy:</b> playing your whole hand in a single turn, having put nothing down before. Worth a 25 point bonus.
+        </div></details>
+        <details class="rule"><summary>Tips</summary><div class="txt">
+          Only take the top discard if it finishes a meld or fits on the table. Otherwise it tells everyone what you're collecting.<br><br>
+          Throw away high cards (10s and picture cards) early. If someone goes out they cost you the most.<br><br>
+          Watch what your opponents pick up and avoid discarding cards that help them.<br><br>
+          Holding your melds back for a Going Rummy is risky but worth 25 points.
+        </div></details>
+      </div>
+    </div>
+    <div class="sheetft"><button class="done" id="sheetDone">Done</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="mTitle">Round Winner!</h2>
+    <p id="mText"></p>
+    <div class="res" id="mTable"></div>
+    <button id="mBtn">Next round</button>
+  </div>
+</div>
+
+<script>
+(function(){
+const SUITS=['S','H','D','C'], SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
+const BOT_NAMES=['Yiayia','Papou','Theia'];
+const SAVE_KEY='hatzing-rummy-v2', OPT_KEY='hatzing-rummy-opts2', STAT_KEY='hatzing-rummy-stats';
+const RULE_KEYS=['players','target','diff','jokers','decks','meldFirst'];
+const RUMMY_BONUS=25;
+const $=id=>document.getElementById(id);
+
+let opts={players:'2',target:'150',diff:'normal',jokers:'on',decks:'1',meldFirst:'off',
+  autoSort:'jokers',sortBy:'rank',confirmLay:'on',confirmDiscard:'off',warn:'on',
+  glow:'on',assist:'on',autoHint:'on',reactions:'on',textReactions:'on'};
+try{ Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY)||'{}')); }catch(e){}
+const saveOpts=()=>{ try{localStorage.setItem(OPT_KEY,JSON.stringify(opts));}catch(e){} };
+const on=k=>opts[k]==='on';
+
+let stats={won:0,lost:0,rounds:0,roundsWon:0,rummies:0,high:0,totalScore:0,streak:0,bestStreak:0,mostRounds:0,totalRounds:0,stars:0};
+try{ Object.assign(stats, JSON.parse(localStorage.getItem(STAT_KEY)||'{}')); }catch(e){}
+const saveStats=()=>{ try{localStorage.setItem(STAT_KEY,JSON.stringify(stats));}catch(e){} };
+
+let S=null, selected=new Set(), undoStack=[];
+let hintIds=new Set(), hintMeld=-1, hintPile='';
+let handBreaks=new Set();
+let runToken=0, pending=null, bubbles={}, idleT=null;
+
+/* ---------- cards ---------- */
+const isRed=c=>c.s==='H'||c.s==='D';
+const rankLbl=r=>({1:'A',11:'J',12:'Q',13:'K'})[r]||String(r);
+const label=c=>c.j?'Joker':rankLbl(c.r)+SYM[c.s];
+const val=c=>c.j?15:(c.r>=10?10:c.r);
+const SO={S:0,H:1,C:2,D:3};
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]];} return a; }
+function newDeck(decks,jokers){
+  const d=[]; let id=0;
+  for(let n=0;n<decks;n++){
+    for(const s of SUITS) for(let r=1;r<=13;r++) d.push({id:id++,r,s,j:false});
+    if(jokers){ d.push({id:id++,r:0,s:'',j:true}); d.push({id:id++,r:0,s:'',j:true}); }
+  }
+  return shuffle(d);
+}
+function baseSort(h){
+  return h.slice().sort((a,b)=>{
+    if(a.j!==b.j) return a.j?1:-1;
+    if(a.j) return a.id-b.id;
+    if(opts.sortBy==='suit') return SO[a.s]-SO[b.s]||a.r-b.r||a.id-b.id;
+    return a.r-b.r||SO[a.s]-SO[b.s]||a.id-b.id;
+  });
+}
+function sortHand(h){
+  if(S&&S.manual&&S.players&&h===S.players[0].hand){ handBreaks=new Set(); return; }
+  let rest=baseSort(h), out=[]; handBreaks=new Set();
+  if(opts.autoSort!=='none'){
+    for(;;){
+      const m=bestMeld(rest,opts.autoSort==='jokers',null,2); if(!m) break;
+      const ids=new Set(m.cards.map(c=>c.id));
+      out=out.concat(m.cards); rest=rest.filter(c=>!ids.has(c.id)); handBreaks.add(out.length-1);
+    }
+  }
+  h.splice(0,h.length,...out.concat(rest));
+}
+
+/* ---------- meld rules ---------- */
+function analyze(cards){
+  if(cards.length<3) return null;
+  const jok=cards.filter(c=>c.j), nat=cards.filter(c=>!c.j);
+  if(!nat.length) return null;
+  if(nat.every(c=>c.r===nat[0].r) && new Set(nat.map(c=>c.s)).size===nat.length && cards.length<=4)
+    return {type:'set',cards:[...nat].sort((a,b)=>SO[a.s]-SO[b.s]).concat(jok)};
+  if(nat.every(c=>c.s===nat[0].s)){
+    for(const aceHigh of [false,true]){
+      const items=nat.map(c=>({c,v:(c.r===1&&aceHigh)?14:c.r}));
+      if(new Set(items.map(x=>x.v)).size!==items.length) continue;
+      items.sort((a,b)=>a.v-b.v);
+      let lo=items[0].v, hi=items[items.length-1].v;
+      const minLo=aceHigh?2:1, maxHi=aceHigh?14:13;
+      if(lo<minLo||hi>maxHi) continue;
+      let extra=jok.length-(hi-lo+1-items.length);
+      if(extra<0) continue;
+      while(extra>0&&hi<maxHi){hi++;extra--;}
+      while(extra>0&&lo>minLo){lo--;extra--;}
+      if(extra>0) continue;
+      const out=[]; let ji=0;
+      for(let v=lo;v<=hi;v++){const f=items.find(x=>x.v===v); out.push(f?f.c:jok[ji++]);}
+      return {type:'run',cards:out};
+    }
+  }
+  return null;
+}
+function layoffResult(meld,cards){ const r=analyze(meld.cards.concat(cards)); return (r&&r.type===meld.type)?r:null; }
+function jokerTargets(m){
+  const nat=m.cards.map((c,i)=>({c,i})).filter(x=>!x.c.j);
+  if(!nat.length) return [];
+  if(m.type==='set') return m.cards.filter(c=>c.j).map(j=>({jokerId:j.id,r:nat[0].c.r,anySuit:true}));
+  for(const aceHigh of [false,true]){
+    const v=x=>(x.c.r===1&&aceHigh)?14:x.c.r, start=v(nat[0])-nat[0].i;
+    if(nat.every(x=>v(x)===start+x.i))
+      return m.cards.map((c,i)=>c.j?{jokerId:c.id,r:(start+i===14?1:start+i),s:nat[0].c.s}:null).filter(Boolean);
+  }
+  return [];
+}
+function swapTarget(m,card){
+  if(!card||card.j) return null;
+  const t=jokerTargets(m).find(x=>x.r===card.r&&(x.anySuit?!m.cards.some(o=>!o.j&&o.s===card.s):x.s===card.s));
+  return t?t.jokerId:null;
+}
+function doSwap(m,card,jid,idx){
+  const jk=m.cards.find(x=>x.id===jid);
+  m.cards=m.cards.map(x=>x.id===jid?card:x);
+  const p=S.players[idx]; p.hand=p.hand.filter(x=>x.id!==card.id); p.hand.push(jk); markPlayed(idx,false);
+  return jk;
+}
+const canLayoffNow=idx=>S.opts.meldFirst!=='on'||!!S.hasMelded[idx];
+function forSubsets(hand,fn){
+  const n=hand.length;
+  for(let m=7;m<(1<<n);m++){
+    let cnt=0; for(let x=m;x;x&=x-1) cnt++;
+    if(cnt<3) continue;
+    const sub=[]; for(let i=0;i<n;i++) if(m&(1<<i)) sub.push(hand[i]);
+    fn(sub);
+  }
+}
+function bestMeld(hand,allowJokers,mustId,minNat){
+  let best=null,bestScore=-1e9;
+  forSubsets(hand,sub=>{
+    const nj=sub.filter(c=>c.j).length;
+    if(nj&&!allowJokers) return;
+    if(sub.length-nj<(minNat||2)) return;
+    if(mustId!=null&&!sub.some(c=>c.id===mustId)) return;
+    const r=analyze(sub); if(!r) return;
+    const sc=(sub.length-nj)*10-nj*4+sub.reduce((a,c)=>a+(c.j?0:val(c)),0)*0.01;
+    if(sc>bestScore){bestScore=sc;best=r;}
+  });
+  return best;
+}
+function glowIds(hand,idx){
+  const ids=new Set();
+  forSubsets(hand,sub=>{ if(sub.filter(c=>!c.j).length>=2&&analyze(sub)) sub.forEach(c=>ids.add(c.id)); });
+  if(canLayoffNow(idx)) for(const c of hand) if(S.melds.some(m=>layoffResult(m,[c]))) ids.add(c.id);
+  return ids;
+}
+function isPlayable(c,hand,idx){
+  if(canLayoffNow(idx)&&S.melds.some(m=>layoffResult(m,[c]))) return true;
+  return !!bestMeld(hand,true,c.id,2);
+}
+function rankDist(a,b){
+  const d=Math.abs(a.r-b.r), da=a.r===1?Math.abs(14-b.r):99, db=b.r===1?Math.abs(14-a.r):99;
+  return Math.min(d,da,db);
+}
+function keepScore(c,hand,pIdx,diff){
+  if(c.j) return 1e6;
+  let s=0;
+  for(const o of hand){
+    if(o.id===c.id||o.j) continue;
+    if(o.r===c.r&&o.s!==c.s) s+=6;
+    if(o.s===c.s){const d=rankDist(c,o); if(d===1) s+=5; else if(d===2) s+=3;}
+  }
+  if(S.melds.some(m=>layoffResult(m,[c]))) s+=2;
+  if(diff==='hard'&&pIdx!=null){
+    const picked=S.picked[(pIdx+1)%S.players.length]||[];
+    for(const pc of picked){ if(pc.r===c.r) s+=4; if(pc.s===c.s&&rankDist(pc,c)<=2) s+=3; }
+  }
+  return s*10-val(c);
+}
+function chooseDiscard(p,pIdx,diff){
+  let cand=p.hand.filter(c=>!(c.id===S.drewFromDiscard&&p.hand.length>1));
+  if(!cand.length) cand=p.hand.slice();
+  if(diff==='easy'&&Math.random()<0.45){
+    const nj=cand.filter(c=>!c.j), pool=nj.length?nj:cand;
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  let best=cand[0],bs=1e9;
+  for(const c of cand){const k=keepScore(c,p.hand,pIdx,diff); if(k<bs){bs=k;best=c;}}
+  return best;
+}
+function wantsDiscard(hand,top,diff,idx){
+  if(!top) return false;
+  if(top.j) return true;
+  if(diff==='easy'&&Math.random()<0.5) return false;
+  if(bestMeld(hand.concat([top]),diff!=='easy',top.id,2)) return true;
+  if(canLayoffNow(idx)&&S.melds.some(m=>layoffResult(m,[top]))) return true;
+  if(diff==='hard'){
+    const near=hand.filter(o=>!o.j&&((o.r===top.r&&o.s!==top.s)||(o.s===top.s&&rankDist(o,top)===1))).length;
+    if(near>=2) return true;
+  }
+  return false;
+}
+
+/* ---------- reactions ---------- */
+const REACT={
+  meld:[['😀','Opa!'],['😏','Watch this'],['🙂','Not bad for me']],
+  take:[['😋','Efharisto!'],['😁','Just what I needed']],
+  out:[['😎','Yasou, I’m out!'],['🥳','That’s the round!']],
+  rummy:[['🤯','Rummy! All in one go']],
+  youMeld:[['😮','Bravo'],['😬','Hmm…'],['🤔','Careful now']],
+  youOut:[['😭','Ela, really?'],['😤','Next round is mine'],['👏','Well played']],
+  youRummy:[['😱','Rummy?! Unbelievable']]
+};
+function react(idx,kind,chance){
+  if(!S||(!on('reactions')&&!on('textReactions'))) return;
+  if(chance!=null&&Math.random()>chance) return;
+  if(idx===0){ const bots=S.players.map((p,i)=>i).filter(i=>i); idx=bots[Math.floor(Math.random()*bots.length)]; }
+  const list=REACT[kind], pick=list[Math.floor(Math.random()*list.length)];
+  bubbles[idx]={e:pick[0],t:pick[1],until:Date.now()+2600};
+  setTimeout(render,450); setTimeout(render,2700);
+}
+
+/* ---------- state ---------- */
+const snapshot=()=>JSON.stringify(S);
+function save(){ try{ localStorage.setItem(SAVE_KEY,snapshot()); }catch(e){} }
+function newGame(){
+  runToken++;
+  const r={}; RULE_KEYS.forEach(k=>r[k]=opts[k]);
+  const n=parseInt(r.players,10);
+  S={opts:r,round:0,dealer:n-1,players:[],melds:[],stock:[],discard:[],turn:0,phase:'draw',drewFromDiscard:null,
+     picked:{},hasMelded:{},played:{},turnFresh:true,over:false};
+  S.players.push({name:'You',bot:false,hand:[],score:0});
+  for(let i=1;i<n;i++) S.players.push({name:BOT_NAMES[i-1],bot:true,hand:[],score:0});
+  dealRound();
+}
+function dealRound(){
+  S.round++; S.dealer=(S.dealer+1)%S.players.length;
+  const deck=newDeck(parseInt(S.opts.decks,10),S.opts.jokers==='on'), per=S.players.length===2?10:7;
+  S.players.forEach(p=>p.hand=[]);
+  for(let i=0;i<per;i++) for(const p of S.players) p.hand.push(deck.pop());
+  S.manual=false; S.discard=[deck.pop()]; S.stock=deck; S.melds=[]; S.picked={}; S.hasMelded={}; S.played={};
+  S.turn=(S.dealer+1)%S.players.length; S.phase='draw'; S.drewFromDiscard=null; S.turnFresh=true; S.over=false;
+  sortHand(S.players[0].hand);
+  selected.clear(); undoStack=[]; clearHint(); pending=null;
+  save(); renderAnim($('stockSlot').getBoundingClientRect()); setTimeout(startTurn,550);
+}
+function drawStock(){
+  if(!S.stock.length){
+    if(S.discard.length<=1) return null;
+    const top=S.discard.pop(); S.stock=shuffle(S.discard); S.discard=[top];
+    toast('Draw pile reshuffled');
+  }
+  return S.stock.pop();
+}
+function startTurn(){
+  if(S.players[S.turn].bot) botTurn();
+  else { setStatus(S.phase==='draw'?'Your turn: pick up a card':'Your turn: meld, lay off or discard','you'); poke(); }
+}
+function nextTurn(){
+  S.turn=(S.turn+1)%S.players.length; S.phase='draw'; S.drewFromDiscard=null;
+  S.turnFresh=!S.played[S.turn];
+  undoStack=[]; selected.clear(); clearHint(); pending=null;
+  save(); render(); startTurn();
+}
+function markPlayed(idx,isMeld){ S.played[idx]=true; if(isMeld) S.hasMelded[idx]=true; }
+function endRound(winnerIdx){
+  S.phase='over'; runToken++; clearTimeout(idleT);
+  const left=S.players.map(p=>p.hand.reduce((a,c)=>a+val(c),0));
+  let gained=0, rummy=false;
+  if(winnerIdx!=null){
+    rummy=S.turn===winnerIdx&&S.turnFresh;
+    gained=left.reduce((a,v,i)=>i===winnerIdx?a:a+v,0)+(rummy?RUMMY_BONUS:0);
+    S.players[winnerIdx].score+=gained;
+  }
+  const target=parseInt(S.opts.target,10), champ=S.players.findIndex(p=>p.score>=target);
+  S.over=champ>=0;
+
+  // stats
+  stats.rounds++; stats.totalRounds++;
+  if(winnerIdx===0){ stats.roundsWon++; stats.stars+=gained; if(rummy) stats.rummies++; }
+  if(S.over){
+    const score=me().score;
+    stats.totalScore+=score; stats.high=Math.max(stats.high,score);
+    stats.mostRounds=Math.max(stats.mostRounds,S.round);
+    if(champ===0){ stats.won++; stats.streak++; stats.bestStreak=Math.max(stats.bestStreak,stats.streak); stats.stars+=100; }
+    else { stats.lost++; stats.streak=0; }
+  }
+  saveStats(); renderStats();
+
+  if(winnerIdx!=null&&winnerIdx>0) react(winnerIdx,rummy?'rummy':'out');
+  if(winnerIdx===0) react(0,rummy?'youRummy':'youOut');
+
+  save(); setTimeout(render,450);
+  let html='';
+  S.players.forEach((p,i)=>{
+    const w=i===winnerIdx;
+    html+=`<div class="r${w?' win':''}"><div class="h"><span>${p.name}${w?' 🏆':''}</span><span>${w?'+'+gained:left[i]+' pts left'} · total ${p.score}</span></div>`+
+      (!w&&p.hand.length?`<div class="mcs">${p.hand.map(c=>`<div class="card mc">${faceSVG(c)}</div>`).join('')}</div>`:'')+'</div>';
+  });
+  $('mTable').innerHTML=html;
+  const bonusTxt=rummy?` Going Rummy, +${RUMMY_BONUS} bonus!`:'';
+  if(S.over){
+    $('mTitle').textContent=champ===0?'You win the game! 🎉':`${S.players[champ].name} wins the game`;
+    $('mText').textContent=`First to ${target} points.${bonusTxt}${champ===0?' +100 ⭐':''}`;
+    $('mBtn').textContent='New game';
+  }else{
+    $('mTitle').textContent=winnerIdx==null?'Round drawn':(winnerIdx===0?'Round Winner!':`${S.players[winnerIdx].name} wins the round`);
+    $('mText').textContent=winnerIdx==null?'Both piles ran dry.':`Playing to ${target}.${bonusTxt}`;
+    $('mBtn').textContent='Next round';
+  }
+  setStatus(winnerIdx===0?'You went out!':'Round over','');
+  if(winnerIdx===0) confetti();
+  setTimeout(()=>$('overlay').classList.add('show'),winnerIdx===0?1300:1000);
+}
+$('mBtn').onclick=()=>{ $('overlay').classList.remove('show'); if(S.over) newGame(); else dealRound(); };
+
+/* ---------- bots ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function botTurn(){
+  const tok=runToken, idx=S.turn, p=S.players[idx], diff=S.opts.diff;
+  const alive=()=>tok===runToken&&S.turn===idx&&S.phase!=='over';
+  setStatus(`${p.name} is thinking…`,'bot'); render();
+  await sleep(750); if(!alive()) return;
+
+  if(S.phase==='draw'){
+    const top=S.discard[S.discard.length-1];
+    let gh=null;
+    if(wantsDiscard(p.hand,top,diff,idx)){
+      gh=[$('discardSlot').getBoundingClientRect(),faceSVG(top)];
+      p.hand.push(S.discard.pop()); S.drewFromDiscard=top.id;
+      (S.picked[idx]=S.picked[idx]||[]).push(top);
+      setStatus(`${p.name} took the ${label(top)}`,'bot'); react(idx,'take',0.3);
+    }else{
+      gh=[$('stockSlot').getBoundingClientRect(),BACK_SVG];
+      const c=drawStock(); if(!c){ endRound(null); return; }
+      p.hand.push(c); S.drewFromDiscard=null;
+      setStatus(`${p.name} drew from the pile`,'bot');
+    }
+    S.phase='play'; save(); render(); ghost(gh[0],fanRect(idx),gh[1]);
+    await sleep(700); if(!alive()) return;
+  }
+  if(diff!=='easy'&&canLayoffNow(idx)){
+    let swapped=true;
+    while(swapped){ swapped=false;
+      for(const c of p.hand.slice()){ const md=S.melds.find(m=>swapTarget(m,c)!=null);
+        if(md){ doSwap(md,c,swapTarget(md,c),idx); swapped=true;
+          setStatus(`${p.name} swapped the ${label(c)} for a Joker`,'bot'); save(); renderAnim(fanRect(idx)); react(idx,'take',0.5);
+          await sleep(750); if(!alive()) return; break; } }
+    }
+  }
+  for(;;){
+    const m=bestMeld(p.hand,diff!=='easy'||p.hand.length<=4,null,2);
+    if(!m) break;
+    const ids=new Set(m.cards.map(c=>c.id));
+    p.hand=p.hand.filter(c=>!ids.has(c.id));
+    S.melds.push({type:m.type,cards:m.cards}); markPlayed(idx,true);
+    setStatus(`${p.name} melded ${m.cards.map(label).join(' ')}`,'bot'); save(); renderAnim(fanRect(idx));
+    if(p.hand.length) react(idx,'meld',0.35);
+    await sleep(800); if(!alive()) return;
+    if(!p.hand.length){ endRound(idx); return; }
+  }
+  let did=canLayoffNow(idx);
+  while(did&&p.hand.length){
+    did=false;
+    for(const c of p.hand.slice()){
+      if(c.j&&p.hand.length>2) continue;
+      const md=S.melds.find(m=>layoffResult(m,[c]));
+      if(md){ md.cards=layoffResult(md,[c]).cards; p.hand=p.hand.filter(x=>x.id!==c.id); markPlayed(idx,false); did=true;
+        setStatus(`${p.name} laid off the ${label(c)}`,'bot'); save(); renderAnim(fanRect(idx));
+        await sleep(550); if(!alive()) return; break; }
+    }
+  }
+  if(!p.hand.length){ endRound(idx); return; }
+  const c=chooseDiscard(p,idx,diff);
+  p.hand=p.hand.filter(x=>x.id!==c.id); S.discard.push(c);
+  setStatus(`${p.name} discarded the ${label(c)}`,'bot'); save(); renderAnim(fanRect(idx));
+  if(!p.hand.length){ endRound(idx); return; }
+  await sleep(600); if(!alive()) return;
+  nextTurn();
+}
+
+/* ---------- human actions ---------- */
+const me=()=>S.players[0];
+const myPlay=()=>S.turn===0&&S.phase==='play';
+const assist=()=>on('assist');
+const pushUndo=()=>{ if(assist()) undoStack.push(snapshot()); };
+const selCards=()=>me().hand.filter(c=>selected.has(c.id));
+function armed(kind,key){ if(pending&&pending.kind===kind&&pending.key===key&&Date.now()<pending.until){pending=null;return true;} return false; }
+function arm(kind,key,msg){ pending={kind,key,until:Date.now()+3500}; toast(msg,3500); render(); setTimeout(()=>{ if(pending&&Date.now()>=pending.until){pending=null;render();} },3600); }
+const rectOf=id=>$(id).getBoundingClientRect();
+function fanRect(idx){ const f=$('fan'+idx); if(!f) return null; const r=f.getBoundingClientRect(); return {left:r.left+r.width/2-16,top:r.top,width:32,height:45}; }
+
+$('stockPile').onclick=()=>{
+  if(Date.now()-dragEndAt<350) return;
+  if(S.turn!==0||S.phase!=='draw') return;
+  const from=rectOf('stockSlot');
+  const c=drawStock(); if(!c){ endRound(null); return; }
+  me().hand.push(c); sortHand(me().hand); S.drewFromDiscard=null; S.phase='play';
+  undoStack=[]; clearHint(); selected.clear();
+  setStatus(drawMsg(`You drew the ${label(c)}`),'you'); save(); renderAnim(from); flashCard(c.id);
+};
+$('discardPile').onclick=()=>{
+  if(Date.now()-dragEndAt<350) return;
+  if(S.turn!==0) return;
+  if(S.phase==='draw'){
+    if(!S.discard.length) return;
+    pushUndo();
+    const c=S.discard.pop(); me().hand.push(c); sortHand(me().hand); S.drewFromDiscard=c.id; S.phase='play';
+    clearHint(); selected.clear();
+    setStatus(drawMsg(`You took the ${label(c)}`),'you'); save(); renderAnim(); flashCard(c.id);
+    return;
+  }
+  if(S.phase!=='play') return;
+  const cs=selCards();
+  if(cs.length!==1){ toast('Select one card, then tap the discard pile'); return; }
+  tryDiscard(cs[0]);
+};
+function tryDiscard(c,viaFlick){
+  if(c.id===S.drewFromDiscard&&me().hand.length>1){ toast('You can’t throw back the card you just picked up'); return false; }
+  const warnIt=on('warn')&&me().hand.length>1&&isPlayable(c,me().hand,0);
+  if((warnIt||(on('confirmDiscard')&&!viaFlick))&&!armed('discard',c.id)){
+    arm('discard',c.id,warnIt?`The ${label(c)} can still be played. Flick or tap the discard pile again to throw it anyway`:'Tap the discard pile again to confirm');
+    return false;
+  }
+  me().hand=me().hand.filter(x=>x.id!==c.id); S.discard.push(c);
+  selected.clear(); clearHint(); pending=null;
+  save(); renderAnim();
+  if(!me().hand.length){ endRound(0); return true; }
+  setTimeout(nextTurn,420);
+  return true;
+}
+$('goOut').onclick=()=>{ if(myPlay()&&me().hand.length===1) tryDiscard(me().hand[0]); };
+$('meldFab').onclick=()=>doMeld();
+function doMeld(){
+  if(!myPlay()) return false;
+  const r=analyze(selCards()); if(!r){ toast('That isn’t a valid set or run'); return false; }
+  pushUndo();
+  const ids=new Set(r.cards.map(c=>c.id));
+  me().hand=me().hand.filter(c=>!ids.has(c.id)); S.melds.push({type:r.type,cards:r.cards}); markPlayed(0,true);
+  selected.clear(); clearHint(); pending=null; sortHand(me().hand); save(); renderAnim();
+  if(!me().hand.length){ endRound(0); return true; }
+  react(0,'youMeld',0.4);
+  setStatus('Nice! Keep going, or discard to end your turn','you');
+  return true;
+}
+function layOffOn(i,viaDrag){
+  if(!myPlay()||!selected.size) return false;
+  if(!canLayoffNow(0)){ toast('Put down a meld of your own first'); return false; }
+  if(selected.size===1){
+    const card=selCards()[0], jid=swapTarget(S.melds[i],card);
+    if(jid!=null){
+      const key='swap'+i+':'+card.id;
+      if(on('confirmLay')&&!viaDrag&&!armed('lay',i+':'+key)){ pending={kind:'lay',key:i+':swap',until:Date.now()+3500}; toast(`Tap the meld again to swap your ${label(card)} for the Joker`,3500); pending.key=i+':'+key; render(); return false; }
+      pushUndo(); doSwap(S.melds[i],card,jid,0);
+      selected.clear(); clearHint(); pending=null; sortHand(me().hand); save(); renderAnim();
+      setStatus(meldGroups(me().hand).length?'You took the Joker! Tap the glowing meld to play it':'You took the Joker! Use it in a meld','you'); react(0,'youMeld',0.6);
+      return true;
+    }
+  }
+  const r=layoffResult(S.melds[i],selCards());
+  if(!r){ toast('Those cards don’t fit there'); return false; }
+  const key=i+':'+[...selected].sort().join(',');
+  if(on('confirmLay')&&!viaDrag&&!armed('lay',key)){ arm('lay',key,'Tap the meld again to lay off'); return false; }
+  pushUndo();
+  S.melds[i].cards=r.cards; me().hand=me().hand.filter(c=>!selected.has(c.id)); markPlayed(0,false);
+  selected.clear(); clearHint(); pending=null; sortHand(me().hand); save(); renderAnim();
+  if(!me().hand.length){ endRound(0); return true; }
+  setStatus('Laid off. Keep going, or discard to end your turn','you');
+  return true;
+}
+$('felt').addEventListener('click',e=>{ if(e.target===$('felt')||e.target===$('table')){ if(selected.size){ selected.clear(); pending=null; render(); } } });
+$('sortBtn').onclick=()=>{ if(S) S.manual=false; setOpt('sortBy',opts.sortBy==='suit'?'rank':'suit',true); toast(opts.sortBy==='suit'?'Sorted by suit':'Sorted by number'); };
+$('undoBtn').onclick=()=>{
+  if(!assist()||!undoStack.length||S.turn!==0) return;
+  S=JSON.parse(undoStack.pop()); sortHand(me().hand); selected.clear(); clearHint(); pending=null; save(); renderAnim();
+  setStatus(S.phase==='draw'?'Your turn: pick up a card':'Undone','you');
+};
+function doHint(auto){
+  if(!assist()||S.turn!==0||S.phase==='over') return;
+  clearHint(); if(!auto) selected.clear();
+  const h=me().hand, pick=c=>{ hintIds.add(c.id); if(!auto) selected.add(c.id); };
+  if(S.phase==='draw'){
+    const top=S.discard[S.discard.length-1];
+    if(wantsDiscard(h,top,'normal',0)){ hintPile='discard'; setStatus(`Hint: take the ${label(top)}`,'you'); }
+    else { hintPile='stock'; setStatus('Hint: draw from the pile','you'); }
+    render(); return;
+  }
+  const m=bestMeld(h,true,null,2);
+  if(m){ m.cards.forEach(pick); setStatus('Hint: tap the glowing cards to play that meld','you'); render(); return; }
+  if(canLayoffNow(0)) for(const c of h){
+    const i=S.melds.findIndex(md=>layoffResult(md,[c]));
+    if(i>=0){ pick(c); hintMeld=i; setStatus(`Hint: lay off the ${label(c)} on the highlighted meld`,'you'); render(); return; }
+  }
+  const d=chooseDiscard(me(),0,'normal'); pick(d);
+  setStatus(`Hint: discard the ${label(d)}`,'you'); render();
+}
+$('hintBtn').onclick=()=>doHint(false);
+function poke(){
+  clearTimeout(idleT);
+  if(!S||!on('autoHint')||!assist()||S.turn!==0||S.phase==='over') return;
+  idleT=setTimeout(()=>{ if(S.turn===0&&S.phase!=='over'&&!hintIds.size&&!hintPile) doHint(true); },15000);
+}
+document.addEventListener('pointerdown',()=>setTimeout(poke,0),true);
+let newArmed=0;
+$('newBtn').onclick=()=>{
+  if(S&&S.phase!=='over'&&(S.round>1||S.melds.length)&&Date.now()-newArmed>3000){
+    newArmed=Date.now(); $('newLbl').textContent='Tap again'; $('newBtn').classList.add('armed');
+    setTimeout(()=>{$('newLbl').textContent='New game';$('newBtn').classList.remove('armed');},3000); return;
+  }
+  newArmed=0; $('newLbl').textContent='New game'; $('newBtn').classList.remove('armed'); newGame();
+};
+
+/* ---------- meld groups in hand ---------- */
+let curGroups=[];
+function meldGroups(hand){
+  let rest=hand.slice(); const groups=[];
+  for(;;){ const m=bestMeld(rest,true,null,2); if(!m) break; const ids=m.cards.map(c=>c.id); groups.push(ids); rest=rest.filter(c=>!ids.includes(c.id)); }
+  return groups;
+}
+function drawMsg(prefix){ return meldGroups(me().hand).length?`${prefix}. You've got a meld, tap it to play`:prefix; }
+/* ---------- drag and flick ---------- */
+let drag=null, dragEndAt=0;
+function toggleSelect(id){
+  if(S.phase==='over') return;
+  if(myPlay()&&!selected.size){
+    const hand=me().hand, card=hand.find(c=>c.id===id);
+    // 1. part of a meld in your hand: play it
+    let g=curGroups.find(g=>g.includes(id));
+    if(!g){ const m=bestMeld(hand,true,id,2); if(m) g=m.cards.map(c=>c.id); }
+    if(g){ selected=new Set(g); if(!doMeld()){ selected.clear(); render(); } return; }
+    // 2. fits a meld on the table: swap for a Joker first, otherwise lay it off
+    if(canLayoffNow(0)){
+      let i=S.melds.findIndex(m=>swapTarget(m,card)!=null);
+      if(i<0) i=S.melds.findIndex(m=>layoffResult(m,[card]));
+      if(i>=0){ selected=new Set([id]); if(!layOffOn(i,true)){ selected.clear(); render(); } return; }
+    }
+    // 3. nothing to do with it: throw it away
+    selected=new Set([id]); hintIds.clear(); hintMeld=-1;
+    if(!tryDiscard(card,true)){ selected.clear(); render(); }
+    return;
+  }
+  selected.has(id)?selected.delete(id):selected.add(id);
+  hintIds.clear(); hintMeld=-1; pending=null; render();
+}
+function longPressSelect(id){
+  if(!S||S.phase==='over') return;
+  try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){}
+  selected.has(id)?selected.delete(id):selected.add(id);
+  hintIds.clear(); hintMeld=-1; pending=null; render();
+  toast(selected.size?'Selected. Tap more cards, then use the arrow, a meld or the pile':'Selection cleared',2200);
+}
+function startDrag(e,src,id,el){
+  if(e.button>0||!S) return;
+  if(src!=='hand'&&!(S.turn===0&&S.phase==='draw')) return;
+  if(src==='discard'&&!S.discard.length) return;
+  if(src==='hand'){ clearTimeout(window.__lp); window.__lp=setTimeout(()=>{ if(drag&&!drag.started&&drag.id===id){ drag.long=true; longPressSelect(id); } },420); }
+  drag={src,id,el,x0:e.clientX,y0:e.clientY,started:false,pts:[{x:e.clientX,y:e.clientY,t:performance.now()}],els:[],rot:0,pointerId:e.pointerId};
+  e.preventDefault();
+}
+function beginDrag(){
+  drag.started=true;
+  if(drag.src==='hand'){
+    const hand=me().hand;
+    let ids=[drag.id];
+    if(myPlay()){
+      if(selected.has(drag.id)) ids=hand.filter(c=>selected.has(c.id)).map(c=>c.id);
+      else { const g=curGroups.find(g=>g.includes(drag.id)); if(g) ids=hand.filter(c=>g.includes(c.id)).map(c=>c.id); selected.clear(); }
+    }
+    drag.ids=ids;
+    const lead=document.querySelector(`.hand [data-id="${drag.id}"]`).getBoundingClientRect();
+    ids.forEach((cid,k)=>{
+      const el=document.querySelector(`.hand [data-id="${cid}"]`); if(!el) return;
+      const off=(k-ids.indexOf(drag.id))*Math.min(22,lead.width*.32);
+      el.classList.remove('sel'); el.style.transition='none';
+      Object.assign(el.style,{position:'fixed',left:(lead.left+off)+'px',top:lead.top+'px',bottom:'auto',width:lead.width+'px',height:lead.height+'px',zIndex:200+k,transform:'scale(1.06)'});
+      el.classList.add('dragging'); document.body.appendChild(el);
+      drag.els.push({el,off});
+    });
+  }else{
+    const slot=$(drag.src==='stock'?'stockSlot':'discardSlot').getBoundingClientRect();
+    const top=S.discard[S.discard.length-1];
+    const g=document.createElement('div'); g.className='card dragging';
+    g.innerHTML=drag.src==='stock'?BACK_SVG:faceSVG(top);
+    Object.assign(g.style,{position:'fixed',left:slot.left+'px',top:slot.top+'px',width:slot.width+'px',height:slot.height+'px',zIndex:200,transform:'scale(1.06)'});
+    if(drag.src==='discard') g.dataset.id=top.id;
+    document.body.appendChild(g); drag.els.push({el:g,off:0});
+    if(drag.src==='discard'){ const d=document.querySelector('#discardSlot [data-id]'); if(d) d.style.visibility='hidden'; }
+  }
+  drag.baseRects=drag.els.map(o=>o.el.getBoundingClientRect());
+}
+function dropTarget(x,y){
+  const inR=(r,pad)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
+  if(drag.src!=='hand') return (y>$('felt').getBoundingClientRect().bottom-10||inR($('hand').getBoundingClientRect(),10))?{kind:'hand'}:null;
+  if(inR($('discardPile').getBoundingClientRect(),14)) return {kind:'discard'};
+  const melds=[...document.querySelectorAll('#table .meld')];
+  for(let i=0;i<melds.length;i++) if(inR(melds[i].getBoundingClientRect(),8)) return {kind:'meld',i};
+  if(inR($('felt').getBoundingClientRect(),0)) return {kind:'table'};
+  if(inR($('hand').getBoundingClientRect().toJSON?$('hand').getBoundingClientRect():$('hand').getBoundingClientRect(),30)||y>$('felt').getBoundingClientRect().bottom) return {kind:'hand'};
+  return null;
+}
+function markTarget(t){
+  document.querySelectorAll('.over').forEach(e=>e.classList.remove('over'));
+  if(!t) return;
+  if(t.kind==='discard') $('discardPile').classList.add('over');
+  if(t.kind==='meld') document.querySelectorAll('#table .meld')[t.i]?.classList.add('over');
+  if(t.kind==='table') $('felt').classList.add('over');
+  if(t.kind==='hand'&&drag.src!=='hand') $('hand').classList.add('over');
+}
+document.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pointerId) return;
+  const dx=e.clientX-drag.x0, dy=e.clientY-drag.y0;
+  if(!drag.started){ if(Math.hypot(dx,dy)<8) return; clearTimeout(window.__lp); if(drag.long) { drag=null; return; } beginDrag(); }
+  const now=performance.now(); drag.pts.push({x:e.clientX,y:e.clientY,t:now}); if(drag.pts.length>8) drag.pts.shift();
+  const a=drag.pts[0], vx=(e.clientX-a.x)/Math.max(1,now-a.t);
+  drag.rot+=((Math.max(-14,Math.min(14,vx*10)))-drag.rot)*.35;
+  drag.els.forEach((o,k)=>{ o.el.style.transform=`translate(${dx}px,${dy}px) rotate(${drag.rot}deg) scale(1.06)`; });
+  markTarget(dropTarget(e.clientX,e.clientY));
+},{passive:true});
+function endDrag(e){
+  if(!drag||(e&&e.pointerId!==drag.pointerId)) return;
+  const d=drag;
+  clearTimeout(window.__lp);
+  if(!d.started){ drag=null; if(d.src==='hand'&&!d.long) toggleSelect(d.id); return; }
+  dragEndAt=Date.now();
+  markTarget(null);
+  // flick: project the release point along the recent velocity
+  const now=performance.now(), a=d.pts[0], b=d.pts[d.pts.length-1], dt=Math.max(1,now-a.t);
+  const vx=(b.x-a.x)/dt, vy=(b.y-a.y)/dt, speed=Math.hypot(vx,vy);
+  let x=b.x, y=b.y;
+  let t=dropTarget(x,y);
+  if(speed>0.5&&(!t||t.kind==='hand'||t.kind==='table')){
+    // cast along the flick direction and take the first pile or meld it would hit
+    const reach=Math.min(700,150+speed*260), ux=vx/speed, uy=vy/speed;
+    for(let dist=20;dist<=reach;dist+=12){
+      const tp=dropTarget(x+ux*dist,y+uy*dist);
+      if(tp&&(tp.kind==='discard'||tp.kind==='meld')){ t=tp; break; }
+      if(!t&&tp) t=tp;
+    }
+  }
+  let flicked=false;
+  if(d.src==='hand'&&speed>0.5&&vy<-0.35&&(!t||t.kind==='table'||t.kind==='hand')){
+    const one=(d.ids||[]).length===1;
+    if(one){ t={kind:'discard'}; flicked=true; }
+  }else if(t&&t.kind==='discard'&&speed>0.5) flicked=true;
+  // remember where the cards are now so they glide from here
+  const prev={}; d.els.forEach(o=>{ const id=o.el.dataset.id; if(id!=null) prev[id]=o.el.getBoundingClientRect(); });
+  const ghostRect=d.els[0]?d.els[0].el.getBoundingClientRect():null;
+  d.els.forEach(o=>o.el.remove());
+  drag=null;
+  prevOverride=prev;
+  let ok=false;
+  if(d.src==='hand'){
+    if(myPlay()&&t&&t.kind!=='hand'){
+      selected=new Set(d.ids);
+      if(t.kind==='discard') ok=d.ids.length===1?tryDiscard(me().hand.find(c=>c.id===d.id),flicked):(toast('Discard one card at a time'),false);
+      else if(t.kind==='meld') ok=layOffOn(t.i,true);
+      else if(t.kind==='table'){ if(analyze(selCards())) ok=doMeld(); else { toast(d.ids.length<3?'A meld needs at least 3 cards. Select them, then drag together':'That isn’t a valid set or run'); } }
+      if(!ok) selected=new Set(d.ids.length>1?d.ids:[]);
+    }else if(t&&t.kind==='hand'){
+      // reorder within the hand
+      const hand=me().hand, moving=hand.filter(c=>d.ids.includes(c.id)), rest=hand.filter(c=>!d.ids.includes(c.id));
+      const els=[...document.querySelectorAll('.hand .card')].filter(el=>!d.ids.includes(+el.dataset.id));
+      let at=rest.length;
+      for(let i=0;i<els.length;i++){ const r=els[i].getBoundingClientRect(); if(x<r.left+r.width*.5){ at=i; break; } }
+      rest.splice(at,0,...moving); hand.splice(0,hand.length,...rest);
+      S.manual=true; handBreaks=new Set(); selected.clear(); save(); ok=true; renderAnim();
+    }else if(!myPlay()&&S.turn===0&&S.phase==='draw'&&t&&t.kind!=='hand'){
+      toast('Pick up a card first');
+    }
+  }else{
+    if(t&&t.kind==='hand'){
+      if(d.src==='stock'){
+        const c=drawStock(); if(!c){ prevOverride=null; endRound(null); return; }
+        me().hand.push(c); sortHand(me().hand); S.drewFromDiscard=null; S.phase='play';
+        undoStack=[]; clearHint(); selected.clear();
+        setStatus(drawMsg(`You drew the ${label(c)}`),'you'); save(); renderAnim(ghostRect); flashCard(c.id); ok=true;
+      }else{
+        pushUndo();
+        const c=S.discard.pop(); me().hand.push(c); sortHand(me().hand); S.drewFromDiscard=c.id; S.phase='play';
+        clearHint(); selected.clear();
+        setStatus(drawMsg(`You took the ${label(c)}`),'you'); save(); renderAnim(); flashCard(c.id); ok=true;
+      }
+    }
+  }
+  if(!ok){ renderAnim(ghostRect); }
+  prevOverride=null;
+}
+document.addEventListener('pointerup',endDrag);
+document.addEventListener('pointercancel',e=>{ if(drag&&drag.started) endDrag(e); else drag=null; });
+$('stockPile').addEventListener('pointerdown',e=>startDrag(e,'stock'));
+$('discardPile').addEventListener('pointerdown',e=>{ if(S&&S.turn===0&&S.phase==='draw') startDrag(e,'discard'); });
+
+/* ---------- sheets ---------- */
+function openSheet(which){
+  ['optBody','statsBody','rulesBody'].forEach(id=>$(id).classList.toggle('show',id===which));
+  $('sheetTitle').textContent={optBody:'Settings',statsBody:'Statistics',rulesBody:'Rules'}[which];
+  if(which==='statsBody') renderStats();
+  $('sheet').classList.add('show');
+}
+$('gearBtn').onclick=()=>openSheet('optBody');
+$('statsBtn').onclick=()=>openSheet('statsBody');
+$('infoBtn').onclick=()=>openSheet('rulesBody');
+$('sheetDone').onclick=()=>{ $('sheet').classList.remove('show'); if(S) render(); };
+$('sheet').addEventListener('click',e=>{ if(e.target===$('sheet')) $('sheetDone').onclick(); });
+/* ---------- settings ---------- */
+const OPT_SPEC=[
+  {sec:'Game rules',note:'From the next new game'},
+  {k:'players',label:'Number of players',sub:'Total, including you',seg:[['2','2'],['3','3'],['4','4']]},
+  {k:'target',label:'Winning score',sub:'First to reach it wins',seg:[['50','50'],['100','100'],['150','150']]},
+  {k:'diff',label:'Opponent skill',seg:[['easy','Easy'],['normal','Normal'],['hard','Hard']]},
+  {k:'jokers',label:'Jokers',sub:'Two per deck, wild',tg:1},
+  {k:'decks',label:'Number of decks',sub:'Duplicates can’t share a meld',seg:[['1','1'],['2','2']]},
+  {k:'meldFirst',label:'Require melding first',sub:'Put down your own meld before laying off',tg:1},
+  {sec:'Play'},
+  {k:'autoSort',label:'Automatic sorting',sub:'Groups melds at the left of your hand',seg:[['none','None'],['melds','Melds'],['jokers','+Jokers']]},
+  {k:'sortBy',label:'Default sorting',seg:[['suit','Suit'],['rank','Number']]},
+  {k:'confirmLay',label:'Confirm lay offs',sub:'Second tap on the meld',tg:1},
+  {k:'confirmDiscard',label:'Confirm discards',sub:'Second tap on Discard',tg:1},
+  {k:'warn',label:'Warning messages',sub:'Before you discard a playable card',tg:1},
+  {sec:'Help & style'},
+  {k:'glow',label:'Meld highlighting',sub:'Cards glow when they can be played',tg:1},
+  {k:'assist',label:'Hints & undo',tg:1},
+  {k:'autoHint',label:'Automatic hints',sub:'After 15 seconds without a tap',tg:1},
+  {k:'reactions',label:'Show reactions',sub:'Opponents react with faces',tg:1},
+  {k:'textReactions',label:'Show text reactions',sub:'Short chat bubbles',tg:1}
+];
+function buildOpts(){
+  let h='';
+  for(const o of OPT_SPEC){
+    if(o.sec){ h+=`<div class="sec">${o.sec}${o.note?`<small>${o.note}</small>`:''}</div>`; continue; }
+    h+=`<div class="row"><div class="label">${o.label}${o.sub?`<small>${o.sub}</small>`:''}</div>`;
+    h+=o.tg?`<div class="tg" data-k="${o.k}"></div>`:`<div class="seg" data-k="${o.k}">${o.seg.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('')}</div>`;
+    h+='</div>';
+  }
+  const box=$('optBody'); box.innerHTML=h;
+  box.querySelectorAll('.tg').forEach(t=>t.onclick=()=>setOpt(t.dataset.k,on(t.dataset.k)?'off':'on'));
+  box.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setOpt(b.parentElement.dataset.k,b.dataset.v));
+  paintOpts();
+}
+function paintOpts(){
+  document.querySelectorAll('#optBody .tg').forEach(t=>t.classList.toggle('on',on(t.dataset.k)));
+  document.querySelectorAll('#optBody .seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===opts[s.dataset.k])));
+}
+function setOpt(k,v){
+  opts[k]=v; saveOpts(); paintOpts();
+  if(!S) return;
+  if(k==='sortBy'||k==='autoSort'){ sortHand(me().hand); renderAnim(); } else render();
+  poke();
+}
+
+/* ---------- statistics ---------- */
+const levelFor=s=>{ let L=1; while(s>=150*L*(L+1)) L++; return L; };
+let resetArmed=0;
+function renderStats(){
+  const g=stats.won+stats.lost, L=levelFor(stats.stars), lo=150*(L-1)*L, hi=150*L*(L+1);
+  const rows=[
+    ['Games won',`${stats.won}${g?` (${Math.round(stats.won/g*100)}%)`:''}`],
+    ['Games lost',stats.lost],
+    ['Rounds completed',stats.rounds],
+    ['Rounds you went out',stats.roundsWon],
+    ['Going Rummy',stats.rummies],
+    ['High score (game)',stats.high],
+    ['Average score (game)',g?(stats.totalScore/g).toFixed(1):'–'],
+    ['Current winning streak',stats.streak],
+    ['Longest winning streak',stats.bestStreak],
+    ['Most rounds in a game',stats.mostRounds],
+    ['Average rounds per game',g?(stats.totalRounds/g).toFixed(1):'–']
+  ];
+  let h='<div class="sec">Your record</div>'+rows.map(([l,v])=>`<div class="row"><div class="label">${l}</div><div class="num">${v}</div></div>`).join('');
+  h+=`<div class="sec">Level</div><div class="row"><div class="label">Level</div><div class="num">${L}</div></div>`;
+  h+=`<div class="row"><div class="label">Total ⭐<small>Points you score, plus 100 per game won</small></div><div class="num">${stats.stars}</div></div>`;
+  h+=`<div class="row" style="border:0;padding-bottom:0"><div class="label">⭐ to next level</div><div class="num">${hi-stats.stars}</div></div>`;
+  h+=`<div class="lvl"><i style="width:${Math.round((stats.stars-lo)/(hi-lo)*100)}%"></i></div>`;
+  h+=`<button id="resetStats" class="resetbtn">Reset statistics</button>`;
+  $('statsBody').innerHTML=h;
+  $('resetStats').onclick=()=>{
+    if(Date.now()-resetArmed>3000){ resetArmed=Date.now(); $('resetStats').textContent='Tap again to reset'; $('resetStats').classList.add('armed'); return; }
+    Object.keys(stats).forEach(k=>stats[k]=0); saveStats(); renderStats();
+  };
+}
+
+/* Card art: Vectorized Playing Cards 1.3 (Chris Aguilar, LGPL 3) + SVG-cards joker (David Bellot, LGPL 2.1). See cards/CREDITS.txt */
+const cardCode=c=>c.j?'JK':(rankLbl(c.r)+c.s);
+const faceSVG=c=>`<img src="cards/${cardCode(c)}.svg" alt="${label(c)}" draggable="false">`;
+const BACK_SVG='<img src="cards/back.svg" alt="" draggable="false">';
+(function preload(){ ['back','JK'].concat(['A','2','3','4','5','6','7','8','9','10','J','Q','K'].flatMap(r=>SUITS.map(x=>r+x))).forEach(k=>{ const i=new Image(); i.src=`cards/${k}.svg`; }); })();
+function cardEl(c,extra){
+  const d=document.createElement('div');
+  d.className='card '+(extra||'');
+  d.innerHTML=faceSVG(c);
+  return d;
+}
+/* ---------- animation ---------- */
+function capture(){ const m={}; document.querySelectorAll('[data-id]').forEach(e=>{ m[e.dataset.id]=e.getBoundingClientRect(); }); return m; }
+let prevOverride=null;
+function renderAnim(origin){
+  const prev=Object.assign(capture(),prevOverride||{}); prevOverride=null; render();
+  document.querySelectorAll('[data-id]').forEach(el=>{
+    const o=prev[el.dataset.id]||origin; if(!o) return;
+    const n=el.getBoundingClientRect(), dx=(o.left+o.width/2)-(n.left+n.width/2), dy=(o.top+o.height/2)-(n.top+n.height/2);
+    if(Math.abs(dx)<1&&Math.abs(dy)<1) return;
+    const s=o.width/n.width, base=el.style.getPropertyValue('--rot')?` rotate(${el.style.getPropertyValue('--rot')})`:'';
+    el.style.transition='none'; el.style.transformOrigin='50% 50%';
+    el.style.transform=`translate(${dx}px,${dy}px) scale(${s})`;
+    el.getBoundingClientRect();
+    el.style.transition='transform .45s cubic-bezier(.22,1.15,.36,1), bottom .16s';
+    el.style.transform=`translate(0,0) scale(1)${base}`;
+    setTimeout(()=>{ el.style.transition=''; el.style.transformOrigin=''; el.style.transform=''; },470);
+  });
+}
+function ghost(from,to,html){
+  if(!from||!to) return;
+  const g=document.createElement('div'); g.className='card ghost'; g.innerHTML=html;
+  const put=r=>Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+  put(from); document.body.appendChild(g); g.getBoundingClientRect(); put(to);
+  setTimeout(()=>g.remove(),450);
+}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv=document.createElement('canvas'); cv.className='confetti'; document.body.appendChild(cv);
+  const W=cv.width=innerWidth, H=cv.height=innerHeight, x=cv.getContext('2d');
+  const cols=['#e3b448','#c8312f','#2f62c9','#2fa84f','#ffffff','#f08bd1'];
+  const P=Array.from({length:140},()=>({x:Math.random()*W,y:-20-Math.random()*H*.5,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,r:Math.random()*6.3,vr:(Math.random()-.5)*.3,w:5+Math.random()*6,h:3+Math.random()*4,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();
+  (function f(t){
+    x.clearRect(0,0,W,H);
+    for(const p of P){ p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.fillRect(-p.w/2,-p.h/2,p.w,p.h); x.restore(); }
+    if(t-t0<2800) requestAnimationFrame(f); else cv.remove();
+  })(t0);
+}
+
+/* ---------- status ---------- */
+let statusTimer=null, lastStatus={msg:'',cls:''};
+function setStatus(msg,cls){ lastStatus={msg,cls}; clearTimeout(statusTimer); $('statusMsg').textContent=msg; $('status').className='status '+(cls||''); }
+function toast(msg,ms){ $('statusMsg').textContent=msg; clearTimeout(statusTimer); statusTimer=setTimeout(()=>setStatus(lastStatus.msg,lastStatus.cls),ms||2000); }
+let flashId=null;
+function flashCard(id){ flashId=id; setTimeout(()=>{ if(flashId===id){ flashId=null; const el=document.querySelector(`.hand [data-id="${id}"]`); if(el) el.classList.remove('hint'); } },1100); }
+function clearHint(){ hintIds.clear(); hintMeld=-1; hintPile=''; }
+
+/* ---------- render ---------- */
+function render(){
+  if(!S) return;
+  if(drag&&drag.started){ drag.pendingRender=true; return; }
+  const vw=Math.min(innerWidth,480)-20;
+  const hw=Math.round(Math.max(50,Math.min(80,vw/5.1)));
+  document.documentElement.style.setProperty('--hw',hw+'px');
+  document.documentElement.style.setProperty('--mw',Math.round(Math.max(36,Math.min(54,vw/7.2)))+'px');
+  document.documentElement.style.setProperty('--pw',Math.round(Math.max(48,Math.min(62,vw/6.6)))+'px');
+  $('roundInfo').innerHTML=`Round<br><b>${S.round}</b><br>to ${S.opts.target}`;
+  $('myScore').textContent=me().score;
+  $('meBadge').classList.toggle('turn',S.turn===0&&S.phase!=='over');
+
+  const opps=$('opps'); opps.innerHTML='';
+  S.players.forEach((p,i)=>{ if(!i) return;
+    const box=document.createElement('div'); box.className='oppbox';
+    const fan=document.createElement('div'); fan.className='fan'; fan.id='fan'+i;
+    box.appendChild(fan); opps.appendChild(box);
+    const n=p.hand.length, W=fan.clientWidth||120, bw=32;
+    const step=n>1?Math.min(16,(W-bw)/(n-1)):0, off=(W-(bw+step*(n-1)))/2;
+    for(let k=0;k<n;k++){ const c=document.createElement('div'); c.className='card'; c.innerHTML=BACK_SVG; c.style.left=(off+k*step)+'px'; c.style.transform=`rotate(${(k-(n-1)/2)*2}deg)`; c.style.transformOrigin='50% 120%'; fan.appendChild(c); }
+    const bd=document.createElement('div'); bd.className='badge'+(S.turn===i&&S.phase!=='over'?' turn':'');
+    bd.innerHTML=`${p.name} <b>${p.score}</b>`; box.appendChild(bd);
+    const b=bubbles[i];
+    if(b&&Date.now()<b.until&&(on('reactions')||on('textReactions'))){
+      const bb=document.createElement('div'); bb.className='bub';
+      bb.innerHTML=(on('reactions')?`<span class="em">${b.e}</span>`:'')+(on('textReactions')?b.t:'');
+      box.appendChild(bb);
+    }
+  });
+
+  const sc=selCards(), t=$('table'); t.innerHTML='';
+  if(!S.melds.length) t.innerHTML='<div class="empty">Melds go here</div>';
+  S.melds.forEach((m,i)=>{
+    const g=document.createElement('div');
+    const fits=myPlay()&&sc.length&&canLayoffNow(0)&&layoffResult(m,sc);
+    const isArmed=pending&&pending.kind==='lay'&&pending.key.startsWith(i+':');
+    g.className='meld'+(isArmed?' armed':((fits&&on('glow'))||i===hintMeld?' target':''));
+    m.cards.forEach(c=>{ const e=cardEl(c); e.dataset.id=c.id; g.appendChild(e); });
+    g.onclick=e=>{ e.stopPropagation(); layOffOn(i); };
+    t.appendChild(g);
+  });
+
+  // shrink meld cards until every meld fits on the table
+  let mwFit=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--mw'))||44;
+  while(t.scrollHeight>t.clientHeight+1&&mwFit>22){ mwFit-=2; document.documentElement.style.setProperty('--mw',mwFit+'px'); }
+  const ss=$('stockSlot'); ss.innerHTML='';
+  if(S.stock.length){
+    for(let k=Math.min(2,S.stock.length-1);k>0;k--){ const u=document.createElement('div'); u.className='card'; u.style.cssText=`position:absolute;inset:0;transform:translate(${k*-1.5}px,${k*-2}px)`; u.innerHTML=BACK_SVG; ss.appendChild(u); }
+    const b=document.createElement('div'); b.className='card'; b.style.cssText='position:absolute;inset:0'; b.innerHTML=BACK_SVG+`<span class="cnt">${S.stock.length}</span>`; ss.appendChild(b); }
+  const ds=$('discardSlot'); ds.innerHTML='';
+  const top=S.discard[S.discard.length-1];
+  const tilt=id=>(((id*37)%11)-5)*1.3;
+  S.discard.slice(-3,-1).forEach(c=>{ const u=cardEl(c); u.style.cssText=`position:absolute;inset:0;transform:rotate(${tilt(c.id)}deg)`; ds.appendChild(u); });
+  if(top){ const e=cardEl(top); e.dataset.id=top.id; e.style.cssText=`position:absolute;inset:0`; e.style.setProperty('--rot',tilt(top.id)+'deg'); e.style.transform=`rotate(${tilt(top.id)}deg)`; ds.appendChild(e); }
+  const canDraw=S.turn===0&&S.phase==='draw';
+  const discArmed=pending&&pending.kind==='discard';
+  $('stockPile').className='pile'+(canDraw?(hintPile==='stock'?' hint':(hintPile?'':' glow')):'');
+  $('discardPile').className='pile'+(canDraw&&top?(hintPile==='discard'?' hint':(hintPile?'':' glow')):'')+(myPlay()&&sc.length===1?(discArmed?' armed':' drop'):'');
+
+  const h=$('hand'); h.innerHTML='';
+  const hand=me().hand, W=h.clientWidth||vw;
+  const gaps=[...handBreaks].filter(i=>i<hand.length-1).length;
+  const gapW=gaps?Math.min(10,Math.max(0,(W-hw*Math.min(hand.length,5))/gaps)):0;
+  const edge=hw*.22, step=hand.length>1?Math.min(hw*.7,(W-2*edge-hw-gaps*gapW)/(hand.length-1)):0;
+  const total=step*(hand.length-1)+hw+gaps*gapW;
+  curGroups=myPlay()?meldGroups(hand):[];
+  const inGroup=new Set(curGroups.flat());
+  const glow=(myPlay()&&on('glow'))?glowIds(hand,0):new Set();
+  let x=Math.max(0,(W-total)/2);
+  hand.forEach((c,i)=>{
+    const cls=(selected.has(c.id)?'sel ':'')+((hintIds.has(c.id)||c.id===flashId)?'hint ':'')+(inGroup.has(c.id)&&!selected.size&&on('glow')?'mglow ':(glow.has(c.id)&&!inGroup.has(c.id)?'glow ':''))+(c.id===S.drewFromDiscard&&S.turn===0?'locked ':'');
+    const el=cardEl(c,cls); el.dataset.id=c.id; el.style.left=x+'px'; el.style.zIndex=i+1;
+    const n=hand.length, mid=(n-1)/2, u=n>1?(i-mid)/mid:0, spread=Math.min(2,16/Math.max(n,1));
+    el.style.setProperty('--rot',((i-mid)*spread).toFixed(2)+'deg');
+    const lift=(selected.has(c.id)?22:0)+(cls.includes('mglow')?10:0);
+    el.style.bottom=(Math.round((1-u*u)*Math.min(12,n*1.2))+4+lift)+'px';
+    x+=step+(handBreaks.has(i)?gapW:0);
+    el.addEventListener('pointerdown',e=>startDrag(e,'hand',c.id,el));
+    h.appendChild(el);
+  });
+
+  const meldOk=myPlay()&&sc.length>=3&&analyze(sc);
+  $('meldFab').style.display=meldOk?'block':'none';
+  $('goOut').style.display=(myPlay()&&hand.length===1&&!meldOk)?'block':'none';
+  $('undoBtn').style.visibility=(assist()&&S.turn===0&&undoStack.length&&S.phase!=='over')?'visible':'hidden';
+  $('hintBtn').disabled=!(assist()&&S.turn===0&&S.phase!=='over');
+}
+window.addEventListener('resize',render);
+/* ---------- boot ---------- */
+buildOpts();
+let saved=null;
+try{ saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){}
+if(saved&&saved.players&&saved.phase!=='over'){ S=saved; sortHand(me().hand); render(); setTimeout(startTurn,300); }
+else if(saved&&saved.players&&!saved.over){ S=saved; dealRound(); }
+else newGame();
+
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}); }
+})();
+</script>
+</body>
+</html>

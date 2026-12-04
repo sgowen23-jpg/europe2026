@@ -1,10 +1,9 @@
-const CACHE_VERSION = 'hatzing26-v10';
+const CACHE_VERSION = 'hatzing26-v11';
 const RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 const CORE_ASSETS = [
   './',
   './index.html',
   './games.html',
-  './chess.html',
   './diary.html',
   './diary-render.js',
   './trip-map.js',
@@ -95,6 +94,9 @@ self.addEventListener('fetch', (event) => {
 
   // The itinerary page itself: NETWORK-FIRST so content updates flow through
   // automatically whenever online. Falls back to the cached page when offline.
+  // The games have their own app and service worker under /games/.
+  if (url.origin === location.origin && url.pathname.includes('/games/')) return;
+
   if (req.mode === 'navigate') {
     event.respondWith(networkFirst(req));
     return;
