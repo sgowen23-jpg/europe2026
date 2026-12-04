@@ -178,10 +178,14 @@
   .modal button,.sheet button.done{background:linear-gradient(#f2cd6a,#e3b448 55%,#c99a2e);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6);border-radius:16px}
 
   /* ---- coach ---- */
-  .coachtip::after{content:'tap to close';display:block;font-size:10.5px;font-weight:700;color:#a07a2a;margin-top:4px}
-  .coachtip{position:absolute;left:10px;bottom:12px;width:calc(100% - 2*var(--pw) - 54px);max-width:260px;z-index:25;background:#fffbea;color:#3a2a05;border:2px solid #e3b448;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.35;box-shadow:0 6px 16px rgba(0,0,0,.4);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s,transform .25s}
-  .coachtip.show{opacity:1;transform:none;pointer-events:auto}
-  .coachtip b{color:#8a5a00;margin-right:4px}
+  .coachtip{flex:1;min-width:0;align-self:stretch;margin-right:2px;background:rgba(255,251,234,.95);color:#3a2a05;border:2px solid #e3b448;border-radius:14px;padding:8px 10px;font-size:12.5px;font-weight:700;line-height:1.35;overflow-y:auto;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+  .coachtip.hide{visibility:hidden}
+  .piles .pile{align-self:flex-end}
+  .coachtip.flash{animation:cflash .6s ease}
+  @keyframes cflash{30%{box-shadow:0 0 0 4px rgba(227,180,72,.6),0 3px 8px rgba(0,0,0,.3)}}
+  .coachtip b{color:#8a5a00;display:block;font-size:12px;margin-bottom:2px}
+  .coachtip.good{border-color:#7fd36b}
+  .coachtip.good b{color:#2e7d32}
   .rating{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:6px 2px 10px}
   .rating .big{font-size:44px;font-weight:900;line-height:1;color:var(--accent)}
   .rating .big small{font-size:20px}
@@ -220,9 +224,9 @@
 
   <div class="felt" id="felt">
     <div class="status" id="status"><span id="statusMsg">Dealing…</span></div>
-    <div class="coachtip" id="coachTip"></div>
     <div class="melds" id="table"></div>
     <div class="piles">
+      <div class="coachtip" id="coachTip"><b>🎓 Coach</b>Play your turn and I'll tell you how it went.</div>
       <div class="pile" id="stockPile"><div class="slot" id="stockSlot"></div></div>
       <div class="pile" id="discardPile"><div class="slot" id="discardSlot"></div></div>
     </div>
@@ -530,6 +534,7 @@ function dealRound(){
   for(let i=0;i<per;i++) for(const p of S.players) p.hand.push(deck.pop());
   S.manual=false; S.discard=[deck.pop()]; S.stock=deck; S.melds=[]; S.picked={}; S.hasMelded={}; S.played={};
   S.turn=(S.dealer+1)%S.players.length; S.phase='draw'; S.drewFromDiscard=null; S.turnFresh=true; S.over=false;
+  if(typeof showCoachTip==='function') showCoachTip(S.round===1?'New game. Check the discard pile before you draw, and save your Joker for later.':'New round. Throw away high cards that don\u2019t connect to anything first.',true);
   sortHand(S.players[0].hand);
   selected.clear(); undoStack=[]; clearHint(); pending=null;
   save(); renderAnim($('stockSlot').getBoundingClientRect()); setTimeout(startTurn,550);
@@ -1130,7 +1135,7 @@ const OPT_SPEC=[
   {k:'autoHint',label:'Automatic hints',sub:'After 15 seconds without a tap',tg:1},
   {k:'reactions',label:'Show reactions',sub:'Opponents react with faces',tg:1},
   {k:'textReactions',label:'Show text reactions',sub:'Short chat bubbles',tg:1},
-  {k:'coachTips',label:'Coach tips during play',sub:'A quick tip after a turn with a mistake',tg:1}
+  {k:'coachTips',label:'Coach box on the table',sub:'Feedback after each of your turns',tg:1}
 ];
 function buildOpts(){
   let h='';
@@ -1150,7 +1155,7 @@ function paintOpts(){
   document.querySelectorAll('#optBody .seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===opts[s.dataset.k])));
 }
 function setOpt(k,v){
-  opts[k]=v; saveOpts(); paintOpts();
+  opts[k]=v; saveOpts(); paintOpts(); if(k==='coachTips') coachVisibility();
   if(!S) return;
   if(k==='sortBy'||k==='autoSort'){ sortHand(me().hand); renderAnim(); } else render();
   poke();
@@ -1190,7 +1195,6 @@ const COACH={
 };
 function addFlag(t,k,msg){ t.flags.push({k,sev:COACH[k].sev,msg}); }
 function coachDraw(src,c){
-  $('coachTip').classList.remove('show');
   if(!S.gameId) histStartGame();
   const handBefore=me().hand.filter(x=>x.id!==c.id);
   const top=src==='discard'?c:S.discard[S.discard.length-1];
@@ -1232,7 +1236,8 @@ function coachFinishTurn(disc){
   t.disc=disc?code(disc):null; delete t.startHand;
   const r=curRound(); if(r) r.turns.push(t);
   S.coachTurn=null; saveHist();
-  if(on('coachTips')&&t.flags.length) showCoachTip(t.flags.slice().sort((a,b)=>b.sev-a.sev)[0].msg);
+  if(t.flags.length) showCoachTip(t.flags.slice().sort((a,b)=>b.sev-a.sev)[0].msg+(t.flags.length>1?` (+${t.flags.length-1} more in Coach)`:''),false);
+  else showCoachTip(GOOD[Math.floor(Math.random()*GOOD.length)],true);
 }
 function coachRoundEnd(winnerIdx,left,gained,rummy){
   if(!S.gameId) return;
@@ -1251,11 +1256,14 @@ function coachGameEnd(champ){
   g.result=champ===0?'won':'lost'; g.score=me().score; g.end=new Date().toISOString(); saveHist();
 }
 let coachTimer=null;
-function showCoachTip(msg){
-  const el=$('coachTip'); el.innerHTML=`<b>🎓 Coach</b> ${msg}`; el.classList.add('show');
-  clearTimeout(coachTimer);
+const GOOD=['Good turn. Nothing to fix.','Solid play. No mistakes that turn.','Nice. That was the right call.','Clean turn. Keep it up.'];
+function showCoachTip(msg,good){
+  const el=$('coachTip');
+  el.innerHTML=`<b>🎓 Coach</b>${esc(msg)}`;
+  el.classList.toggle('good',!!good);
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
-$('coachTip').onclick=()=>$('coachTip').classList.remove('show');
+function coachVisibility(){ $('coachTip').classList.toggle('hide',!on('coachTips')); }
 
 /* accuracy: each turn starts at 100; big mistakes cost 60, small ones 20 */
 const turnScore=t=>Math.max(0,1-t.flags.reduce((a,f)=>a+(f.sev===2?.6:.2),0));
@@ -1514,7 +1522,7 @@ function render(){
 }
 window.addEventListener('resize',render);
 /* ---------- boot ---------- */
-buildOpts();
+buildOpts(); coachVisibility();
 let saved=null;
 try{ saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){}
 if(saved&&saved.players&&saved.phase!=='over'){ S=saved; sortHand(me().hand); render(); setTimeout(startTurn,300); }
