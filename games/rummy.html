@@ -176,6 +176,37 @@
   .modal,.sheetbox{background:linear-gradient(#245c40,#1a4632);border:2px solid #e3b448}
   .modal{border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
   .modal button,.sheet button.done{background:linear-gradient(#f2cd6a,#e3b448 55%,#c99a2e);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6);border-radius:16px}
+
+  /* ---- coach ---- */
+  .coachtip{position:absolute;left:10px;right:10px;top:42px;z-index:25;background:#fffbea;color:#3a2a05;border:2px solid #e3b448;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.35;box-shadow:0 6px 16px rgba(0,0,0,.4);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .25s,transform .25s}
+  .coachtip.show{opacity:1;transform:none;pointer-events:auto}
+  .coachtip b{color:#8a5a00;margin-right:4px}
+  .rating{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:6px 2px 10px}
+  .rating .big{font-size:44px;font-weight:900;line-height:1;color:var(--accent)}
+  .rating .big small{font-size:20px}
+  .rating .cap{font-size:12px;color:var(--muted);font-weight:700;margin-top:4px}
+  .spark{display:flex;align-items:flex-end;gap:4px;height:54px;flex:1;max-width:190px}
+  .spark{justify-content:flex-end}
+  .spark i{flex:1;max-width:16px;border-radius:3px 3px 0 0;min-height:4px}
+  .habit{padding:10px 2px;border-top:1px solid rgba(47,115,80,.6)}
+  .habit .ht{font-weight:800;font-size:14px;display:flex;justify-content:space-between}
+  .habit .ht span{color:var(--accent)}
+  .habit .hp{font-size:13px;color:var(--muted);line-height:1.45;margin-top:3px}
+  .coachempty,.coachsub{font-size:13px;color:var(--muted);line-height:1.5;padding:6px 2px}
+  .exportrow{display:flex;gap:8px;align-items:center;padding-top:4px}
+  .sharebtn{flex:1;background:linear-gradient(#f2cd6a,#e3b448 55%,#c99a2e);color:#2a2005;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:900;cursor:pointer}
+  .exptext{display:none;width:100%;height:120px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:#0f2a1d;color:#dfeee4;font-size:11px;padding:8px}
+  .gm{border-top:1px solid rgba(47,115,80,.6)}
+  .gm>summary{list-style:none;display:flex;gap:10px;align-items:center;padding:11px 2px;font-weight:800;font-size:14px;cursor:pointer}
+  .gm>summary::-webkit-details-marker,.rd>summary::-webkit-details-marker{display:none}
+  .gm>summary span:first-child{flex:1}
+  .gm .won{color:#7fd36b}.gm .lost{color:#f08a7a}.gm .prog{color:var(--muted)}
+  .gm .acc{min-width:38px;text-align:right;color:var(--accent)}
+  .rd{margin:0 0 6px 8px}
+  .rd>summary{list-style:none;font-size:13px;font-weight:800;padding:6px 2px;color:#d8eadf;cursor:pointer}
+  .turn{font-size:12.5px;padding:5px 8px;margin:3px 0 3px 6px;border-left:3px solid #3fb27f;color:#d8eadf;line-height:1.4}
+  .turn.bad{border-left-color:#e3b448}
+  .turn .fl{color:#ffe2a6;margin-top:2px}
 </style>
 </head>
 <body>
@@ -188,6 +219,7 @@
 
   <div class="felt" id="felt">
     <div class="status" id="status"><span id="statusMsg">Dealing…</span></div>
+    <div class="coachtip" id="coachTip"></div>
     <div class="melds" id="table"></div>
     <div class="piles">
       <div class="pile" id="stockPile"><div class="slot" id="stockSlot"></div></div>
@@ -211,7 +243,7 @@
     <button id="infoBtn"><i>ℹ️</i>Rules</button>
     <button id="newBtn"><i>🃏</i><span id="newLbl">New game</span></button>
     <button id="hintBtn"><i>💡</i>Hint</button>
-    <button id="statsBtn"><i>🏆</i>Stats</button>
+    <button id="statsBtn"><i>🎓</i>Coach</button>
   </nav>
 </div>
 
@@ -220,13 +252,14 @@
     <div class="sheethd" id="sheetTitle">Settings</div>
     <div class="sheetbd">
       <div class="panel" id="optBody"></div>
-      <div class="panel" id="statsBody"></div>
+      <div class="panel" id="statsBody"><div id="coachBody"></div><div id="statsInner"></div></div>
       <div class="panel" id="rulesBody">
         <details class="rule" open style="border-top:0"><summary>Basic rules</summary><div class="txt">
           Each player gets 10 cards with 2 players, or 7 cards with 3 or 4. One card starts the discard pile.<br><br>
           <b>On your turn:</b> tap the draw pile or the discard pile to pick up a card. Then put down any melds, add cards to melds on the table, and finish by discarding one card.<br><br>
           <b>Tap to play:</b> glowing cards are playable. Tap one and its meld goes down, or it's added to a meld on the table (swapping out a Joker if it can). Tap a card you can't use to discard it.<br>
           <b>Drag or flick:</b> drag cards onto the table, a meld or the discard pile. A quick flick up discards a single card.<br>
+          <b>Coach:</b> every turn is saved. Tap 🎓 Coach to see your accuracy, the habits to work on, your game history, and a Share with Claude button for a full review.<br>
           <b>Pick your own:</b> press and hold cards to select them, then tap the arrow, a meld or the discard pile.<br><br>
           <b>Going out:</b> the round ends when someone plays their last card, either into a meld or as their discard.<br><br>
           <b>Scoring:</b> the winner scores the cards left in everyone else's hand. Ace 1, 2–10 face value, J/Q/K 10, Joker 15. First to the winning score takes the game.<br><br>
@@ -274,7 +307,7 @@ const $=id=>document.getElementById(id);
 
 let opts={players:'2',target:'150',diff:'normal',jokers:'on',decks:'1',meldFirst:'off',
   autoSort:'jokers',sortBy:'rank',confirmLay:'on',confirmDiscard:'off',warn:'on',
-  glow:'on',assist:'on',autoHint:'on',reactions:'on',textReactions:'on'};
+  glow:'on',coachTips:'on',assist:'on',autoHint:'on',reactions:'on',textReactions:'on'};
 try{ Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY)||'{}')); }catch(e){}
 const saveOpts=()=>{ try{localStorage.setItem(OPT_KEY,JSON.stringify(opts));}catch(e){} };
 const on=k=>opts[k]==='on';
@@ -480,6 +513,7 @@ function newGame(){
      picked:{},hasMelded:{},played:{},turnFresh:true,over:false};
   S.players.push({name:'You',bot:false,hand:[],score:0});
   for(let i=1;i<n;i++) S.players.push({name:BOT_NAMES[i-1],bot:true,hand:[],score:0});
+  histStartGame();
   dealRound();
 }
 function dealRound(){
@@ -524,6 +558,7 @@ function endRound(winnerIdx){
   const target=parseInt(S.opts.target,10), champ=S.players.findIndex(p=>p.score>=target);
   S.over=champ>=0;
 
+  coachRoundEnd(winnerIdx,left,gained,rummy); if(S.over) coachGameEnd(champ);
   // stats
   stats.rounds++; stats.totalRounds++;
   if(winnerIdx===0){ stats.roundsWon++; stats.stars+=gained; if(rummy) stats.rummies++; }
@@ -663,7 +698,7 @@ $('stockPile').onclick=()=>{
   if(S.turn!==0||S.phase!=='draw') return;
   const from=rectOf('stockSlot');
   const c=drawStock(); if(!c){ endRound(null); return; }
-  me().hand.push(c); sortHand(me().hand); S.drewFromDiscard=null; S.phase='play';
+  me().hand.push(c); coachDraw('stock',c); sortHand(me().hand); S.drewFromDiscard=null; S.phase='play';
   undoStack=[]; clearHint(); selected.clear();
   setStatus(drawMsg(`You drew the ${label(c)}`),'you'); save(); renderAnim(from); flashCard(c.id);
 };
@@ -673,7 +708,7 @@ $('discardPile').onclick=()=>{
   if(S.phase==='draw'){
     if(!S.discard.length) return;
     pushUndo();
-    const c=S.discard.pop(); me().hand.push(c); sortHand(me().hand); S.drewFromDiscard=c.id; S.phase='play';
+    const c=S.discard.pop(); me().hand.push(c); coachDraw('discard',c); sortHand(me().hand); S.drewFromDiscard=c.id; S.phase='play';
     clearHint(); selected.clear();
     setStatus(drawMsg(`You took the ${label(c)}`),'you'); save(); renderAnim(); flashCard(c.id);
     return;
@@ -690,6 +725,7 @@ function tryDiscard(c,viaFlick){
     arm('discard',c.id,warnIt?`The ${label(c)} can still be played. Flick or tap the discard pile again to throw it anyway`:'Tap the discard pile again to confirm');
     return false;
   }
+  coachDiscard(c);
   me().hand=me().hand.filter(x=>x.id!==c.id); S.discard.push(c);
   selected.clear(); clearHint(); pending=null;
   save(); renderAnim();
@@ -1033,12 +1069,12 @@ function endDrag(e){
     if(t&&t.kind==='hand'){
       if(d.src==='stock'){
         const c=drawStock(); if(!c){ prevOverride=null; endRound(null); return; }
-        me().hand.push(c); sortHand(me().hand); S.drewFromDiscard=null; S.phase='play';
+        me().hand.push(c); coachDraw('stock',c); sortHand(me().hand); S.drewFromDiscard=null; S.phase='play';
         undoStack=[]; clearHint(); selected.clear();
         setStatus(drawMsg(`You drew the ${label(c)}`),'you'); save(); renderAnim(ghostRect); flashCard(c.id); ok=true;
       }else{
         pushUndo();
-        const c=S.discard.pop(); me().hand.push(c); sortHand(me().hand); S.drewFromDiscard=c.id; S.phase='play';
+        const c=S.discard.pop(); me().hand.push(c); coachDraw('discard',c); sortHand(me().hand); S.drewFromDiscard=c.id; S.phase='play';
         clearHint(); selected.clear();
         setStatus(drawMsg(`You took the ${label(c)}`),'you'); save(); renderAnim(); flashCard(c.id); ok=true;
       }
@@ -1055,8 +1091,8 @@ $('discardPile').addEventListener('pointerdown',e=>{ if(S&&S.turn===0&&S.phase==
 /* ---------- sheets ---------- */
 function openSheet(which){
   ['optBody','statsBody','rulesBody'].forEach(id=>$(id).classList.toggle('show',id===which));
-  $('sheetTitle').textContent={optBody:'Settings',statsBody:'Statistics',rulesBody:'Rules'}[which];
-  if(which==='statsBody') renderStats();
+  $('sheetTitle').textContent={optBody:'Settings',statsBody:'Coach & stats',rulesBody:'Rules'}[which];
+  if(which==='statsBody'){ renderCoach(); renderStats(); }
   $('sheet').classList.add('show');
 }
 $('gearBtn').onclick=()=>openSheet('optBody');
@@ -1084,7 +1120,8 @@ const OPT_SPEC=[
   {k:'assist',label:'Hints & undo',tg:1},
   {k:'autoHint',label:'Automatic hints',sub:'After 15 seconds without a tap',tg:1},
   {k:'reactions',label:'Show reactions',sub:'Opponents react with faces',tg:1},
-  {k:'textReactions',label:'Show text reactions',sub:'Short chat bubbles',tg:1}
+  {k:'textReactions',label:'Show text reactions',sub:'Short chat bubbles',tg:1},
+  {k:'coachTips',label:'Coach tips during play',sub:'A quick tip after a turn with a mistake',tg:1}
 ];
 function buildOpts(){
   let h='';
@@ -1110,6 +1147,181 @@ function setOpt(k,v){
   poke();
 }
 
+/* ---------- history and coach ---------- */
+const HIST_KEY='hatzing-rummy-history';
+let hist={games:[]};
+try{ const h=JSON.parse(localStorage.getItem(HIST_KEY)||'null'); if(h&&h.games) hist=h; }catch(e){}
+function saveHist(){
+  if(hist.games.length>60) hist.games=hist.games.slice(-60);
+  // older games keep their summary but drop turn-by-turn detail to save space
+  hist.games.forEach((g,i)=>{ if(i<hist.games.length-30) g.rounds.forEach(r=>{ if(r.turns){ r.turnCount=r.turns.length; r.flagCount=r.turns.reduce((a,t)=>a+t.flags.length,0); delete r.turns; } }); });
+  try{ localStorage.setItem(HIST_KEY,JSON.stringify(hist)); }catch(e){ hist.games=hist.games.slice(-20); try{ localStorage.setItem(HIST_KEY,JSON.stringify(hist)); }catch(e2){} }
+}
+const code=c=>c?label(c):'';
+const curGame=()=>hist.games.find(g=>g.id===S.gameId);
+function histStartGame(){
+  S.gameId=Date.now(); S.coachTurn=null; S.turnNo=0;
+  hist.games.push({id:S.gameId,start:new Date().toISOString(),opts:{...S.opts},players:S.players.map(p=>p.name),rounds:[],result:null,score:null});
+  saveHist();
+}
+function curRound(){
+  const g=curGame(); if(!g) return null;
+  let r=g.rounds.find(r=>r.n===S.round);
+  if(!r){ r={n:S.round,turns:[],winner:null,gained:0,myLeft:0,rummy:false}; g.rounds.push(r); }
+  return r;
+}
+const COACH={
+  discardPlayable:{sev:2,title:'Throwing away playable cards',tip:'Before you discard, check the glow. Blue cards fit a meld on the table and green cards make a meld, so play them instead of throwing them away.'},
+  missedGoOut:{sev:2,title:'Missing the chance to go out',tip:'When the green Go Out! button appears, take it. Going out scores everything left in your opponents’ hands.'},
+  missedPickup:{sev:2,title:'Missing useful discards',tip:'Look at the discard pile before drawing. If the top card finishes a meld or fits the table, take it.'},
+  unusedPickup:{sev:1,title:'Picking up discards you don’t use',tip:'Only take the top discard if you’ll play it soon. Otherwise it tells your opponent what you’re collecting.'},
+  heldMelds:{sev:1,title:'Holding melds in your hand',tip:'Cards left in your hand count against you if someone goes out. Unless you’re saving up for a Going Rummy, put melds down.'},
+  betterDiscard:{sev:1,title:'Keeping high cards too long',tip:'Throw away high cards that don’t connect to anything first. A lone King costs you 10 points if someone goes out.'},
+  bigLoss:{sev:1,title:'Getting caught with lots of points',tip:'When an opponent is down to 2 or 3 cards, dump your high cards and lay off whatever you can.'}
+};
+function addFlag(t,k,msg){ t.flags.push({k,sev:COACH[k].sev,msg}); }
+function coachDraw(src,c){
+  if(!S.gameId) histStartGame();
+  const handBefore=me().hand.filter(x=>x.id!==c.id);
+  const top=src==='discard'?c:S.discard[S.discard.length-1];
+  S.turnNo=(S.turnNo||0)+1;
+  const t={t:S.turnNo,r:S.round,hand:me().hand.map(code),table:S.melds.map(m=>m.cards.map(code).join(' ')),top:code(top),from:src,drew:code(c),played:[],disc:null,flags:[],startHand:me().hand.map(x=>x.id)};
+  if(src==='stock'&&top&&!top.j){
+    if(bestMeld(handBefore.concat([top]),true,top.id,2)) addFlag(t,'missedPickup',`The ${code(top)} on the discard pile would have made a meld with your cards.`);
+    else if(canLayoffNow(0)&&S.melds.some(m=>layoffResult(m,[top]))) addFlag(t,'missedPickup',`The ${code(top)} on the discard pile would have fitted a meld on the table.`);
+  }
+  S.coachTurn=t;
+}
+function coachDiscard(c){
+  const t=S.coachTurn; if(!t) return;
+  const hand=me().hand;              // still includes c
+  const rest=hand.filter(x=>x.id!==c.id);
+  if(hand.length>1&&isPlayable(c,hand,0)){
+    const onTable=canLayoffNow(0)&&S.melds.some(m=>layoffResult(m,[c]));
+    addFlag(t,'discardPlayable',`You threw away the ${code(c)}, but it could still be played ${onTable?'on a meld on the table':'in a meld from your hand'}.`);
+  }
+  const pl=hand.length>1?planPlays(hand,0):null;
+  if(pl&&pl.rest.length<=1&&!planEmpty(pl)) addFlag(t,'missedGoOut','You could have gone out this turn. The Go Out! button would have played it all for you.');
+  else if(pl&&pl.melds.length&&!t.flags.some(f=>f.k==='discardPlayable')) addFlag(t,'heldMelds',`You kept a meld in your hand (${pl.melds[0].map(id=>code(hand.find(x=>x.id===id))).join(' ')}). It counts against you if someone goes out.`);
+  if(S.drewFromDiscard!=null&&S.drewFromDiscard!==c.id){
+    const pk=rest.find(x=>x.id===S.drewFromDiscard);
+    if(pk&&!pk.j&&keepScore(pk,rest,0,'normal')<0) addFlag(t,'unusedPickup',`You picked up the ${code(pk)} but didn’t use it, and it doesn’t connect to your other cards.`);
+  }
+  if(!t.flags.some(f=>f.sev===2)&&hand.length>2){
+    const best=chooseDiscard(me(),0,'hard');
+    if(best&&best.id!==c.id&&!best.j&&keepScore(c,hand,0,'hard')-keepScore(best,hand,0,'hard')>=45)
+      addFlag(t,'betterDiscard',`The ${code(best)} was a better discard than the ${code(c)}: ${val(best)>val(c)?'it’s worth more points and':'it'} doesn’t connect to anything.`);
+  }
+  coachFinishTurn(c);
+}
+function coachFinishTurn(disc){
+  const t=S.coachTurn; if(!t) return;
+  const nowIds=new Set(me().hand.map(x=>x.id)), all=[];
+  S.melds.forEach(m=>m.cards.forEach(x=>all.push(x)));
+  t.played=t.startHand.filter(id=>!nowIds.has(id)&&(!disc||id!==disc.id)).map(id=>code(all.find(x=>x.id===id))).filter(Boolean);
+  t.disc=disc?code(disc):null; delete t.startHand;
+  const r=curRound(); if(r) r.turns.push(t);
+  S.coachTurn=null; saveHist();
+  if(on('coachTips')&&t.flags.length) showCoachTip(t.flags.slice().sort((a,b)=>b.sev-a.sev)[0].msg);
+}
+function coachRoundEnd(winnerIdx,left,gained,rummy){
+  if(!S.gameId) return;
+  if(S.coachTurn&&winnerIdx===0) coachFinishTurn(null);
+  S.coachTurn=null;
+  const r=curRound(); if(!r) return;
+  r.winner=winnerIdx==null?null:S.players[winnerIdx].name; r.gained=gained; r.myLeft=left[0]; r.rummy=rummy;
+  if(winnerIdx!=null&&winnerIdx!==0&&left[0]>=30&&r.turns.length){
+    addFlag(r.turns[r.turns.length-1],'bigLoss',`${S.players[winnerIdx].name} went out while you held ${left[0]} points.`);
+  }
+  const g=curGame(); if(g){ g.scores=S.players.map(p=>p.score); }
+  saveHist();
+}
+function coachGameEnd(champ){
+  const g=curGame(); if(!g) return;
+  g.result=champ===0?'won':'lost'; g.score=me().score; g.end=new Date().toISOString(); saveHist();
+}
+let coachTimer=null;
+function showCoachTip(msg){
+  const el=$('coachTip'); el.innerHTML=`<b>🎓 Coach</b> ${msg}`; el.classList.add('show');
+  clearTimeout(coachTimer); coachTimer=setTimeout(()=>el.classList.remove('show'),5200);
+}
+$('coachTip').onclick=()=>$('coachTip').classList.remove('show');
+
+/* accuracy: each turn starts at 100; big mistakes cost 60, small ones 20 */
+const turnScore=t=>Math.max(0,1-t.flags.reduce((a,f)=>a+(f.sev===2?.6:.2),0));
+function gameTurns(g){ return g.rounds.flatMap(r=>r.turns||[]); }
+function gameAccuracy(g){ const ts=gameTurns(g); return ts.length?Math.round(ts.reduce((a,t)=>a+turnScore(t),0)/ts.length*100):null; }
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+function renderCoach(){
+  const games=hist.games.filter(g=>gameTurns(g).length);
+  const recent=games.slice(-10), accs=recent.map(gameAccuracy).filter(a=>a!=null);
+  const avg=accs.length?Math.round(accs.reduce((a,b)=>a+b,0)/accs.length):null;
+  const counts={}; games.slice(-20).forEach(g=>gameTurns(g).forEach(t=>t.flags.forEach(f=>counts[f.k]=(counts[f.k]||0)+1)));
+  const habits=Object.entries(counts).sort((a,b)=>b[1]*COACH[b[0]].sev-a[1]*COACH[a[0]].sev).slice(0,3);
+  let h='<div class="sec" style="border-top:0">Your coach</div>';
+  if(!games.length){ h+='<div class="coachempty">Play a game and your coach will start tracking every decision: what you drew, what you played and what you threw away.</div>'; }
+  else{
+    h+=`<div class="rating"><div><div class="big">${avg??'–'}<small>%</small></div><div class="cap">accuracy, last ${accs.length} game${accs.length===1?'':'s'}</div></div><div class="spark">${recent.map(g=>{ const a=gameAccuracy(g)??0; return `<i title="${a}%" style="height:${Math.max(6,a)}%;background:${a>=80?'#7fd36b':a>=60?'#e3b448':'#e0533d'}"></i>`; }).join('')}</div></div>`;
+    h+='<div class="sec">Work on</div>';
+    h+=habits.length?habits.map(([k,n])=>`<div class="habit"><div class="ht">${COACH[k].title} <span>${n}×</span></div><div class="hp">${COACH[k].tip}</div></div>`).join(''):'<div class="coachempty">No bad habits spotted in your recent games. Nice playing!</div>';
+  }
+  h+=`<div class="sec">Review with Claude</div><div class="exportrow"><div class="seg" id="expN"><button data-v="5" class="active">Last 5</button><button data-v="20">Last 20</button></div><button class="sharebtn" id="shareBtn">Share with Claude</button></div><div class="coachsub">Sends your games and every decision as text. Paste it into Claude and ask for a review.</div><textarea id="expText" class="exptext" readonly></textarea>`;
+  h+='<div class="sec">History</div>';
+  const list=hist.games.slice().reverse().slice(0,30);
+  h+=list.length?list.map(g=>{
+    const d=new Date(g.start), acc=gameAccuracy(g);
+    const res=g.result==='won'?'<span class="won">Won</span>':g.result==='lost'?'<span class="lost">Lost</span>':'<span class="prog">In progress</span>';
+    const rounds=g.rounds.map(r=>{
+      const turns=(r.turns||[]).map(t=>`<div class="turn ${t.flags.length?'bad':''}"><div class="tl"><b>T${t.t}</b> ${t.from==='discard'?'took':'drew'} ${esc(t.drew)}${t.played.length?` · played ${esc(t.played.join(' '))}`:''}${t.disc?` · threw ${esc(t.disc)}`:' · went out'}</div>${t.flags.map(f=>`<div class="fl">${f.sev===2?'⚠️':'💡'} ${esc(f.msg)}</div>`).join('')}</div>`).join('');
+      return `<details class="rd"><summary>Round ${r.n} · ${r.winner?esc(r.winner)+' went out':'in play'}${r.winner&&r.winner!=='You'?` · you held ${r.myLeft}`:''}${r.winner==='You'?` · +${r.gained}`:''}</summary>${turns||'<div class="turn">No turn detail kept for this round.</div>'}</details>`;
+    }).join('');
+    return `<details class="gm"><summary><span>${d.toLocaleDateString(undefined,{day:'numeric',month:'short'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span>${res}<span class="acc">${acc!=null?acc+'%':''}</span></summary>${rounds||'<div class="turn">No rounds yet.</div>'}</details>`;
+  }).join(''):'<div class="coachempty">No games yet.</div>';
+  h+='<button id="clearHist" class="resetbtn">Clear history</button>';
+  $('coachBody').innerHTML=h;
+  let n=5;
+  $('expN').querySelectorAll('button').forEach(b=>b.onclick=()=>{ n=+b.dataset.v; $('expN').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b)); });
+  $('shareBtn').onclick=async()=>{
+    const txt=exportText(n), ta=$('expText');
+    try{ if(navigator.share){ await navigator.share({title:'My Rummy games',text:txt}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+    try{ await navigator.clipboard.writeText(txt); $('shareBtn').textContent='Copied! Paste into Claude'; setTimeout(()=>$('shareBtn').textContent='Share with Claude',2500); }
+    catch(e){ ta.value=txt; ta.style.display='block'; ta.focus(); ta.select(); $('shareBtn').textContent='Select the text and copy it'; }
+  };
+  let clr=0;
+  $('clearHist').onclick=()=>{
+    if(Date.now()-clr>3000){ clr=Date.now(); $('clearHist').textContent='Tap again to clear all history'; $('clearHist').classList.add('armed'); return; }
+    hist={games:[]}; saveHist(); if(S){ S.gameId=null; S.coachTurn=null; } renderCoach();
+  };
+}
+function exportText(n){
+  const games=hist.games.filter(g=>g.rounds.length).slice(-n);
+  const counts={}; games.forEach(g=>gameTurns(g).forEach(t=>t.flags.forEach(f=>counts[f.k]=(counts[f.k]||0)+1)));
+  const won=games.filter(g=>g.result==='won').length, lost=games.filter(g=>g.result==='lost').length;
+  const accs=games.map(gameAccuracy).filter(a=>a!=null);
+  const L=[];
+  L.push('Hatzing Rummy: my games for a coaching review');
+  L.push(`Games: ${games.length} (won ${won}, lost ${lost}, unfinished ${games.length-won-lost}). Average accuracy from the in-game coach: ${accs.length?Math.round(accs.reduce((a,b)=>a+b,0)/accs.length)+'%':'n/a'}.`);
+  if(Object.keys(counts).length) L.push('Coach flags: '+Object.entries(counts).map(([k,v])=>`${COACH[k].title} ×${v}`).join('; ')+'.');
+  L.push('Rules: draw 1 (pile or top discard), meld sets/runs (3+, Ace low or high, Jokers wild), lay off on any meld, discard 1. Going out scores the cards left in other hands (A=1, 2-10 face, JQK=10, Joker=15); Going Rummy +25.');
+  L.push('Format per turn: my hand after drawing | table melds | top discard before I drew | what I drew | what I played | what I threw | coach flags.');
+  games.forEach((g,gi)=>{
+    const o=g.opts||{};
+    L.push('');
+    L.push(`GAME ${gi+1}: ${new Date(g.start).toLocaleString()} · ${g.players.length} players (${g.players.slice(1).join(', ')}), ${o.diff||''} bots, to ${o.target||''}, jokers ${o.jokers||'on'}, ${o.decks||1} deck(s) · result: ${g.result||'unfinished'}${g.scores?` · scores ${g.players.map((p,i)=>p+' '+g.scores[i]).join(', ')}`:''}`);
+    g.rounds.forEach(r=>{
+      L.push(` Round ${r.n}: ${r.winner?r.winner+' went out':'not finished'}${r.winner==='You'?`, I scored +${r.gained}${r.rummy?' (Going Rummy)':''}`:r.winner?`, I was left holding ${r.myLeft} pts`:''}`);
+      (r.turns||[]).forEach(t=>{
+        L.push(`  T${t.t}: hand ${t.hand.join(' ')} | table ${t.table.length?t.table.map(x=>'['+x+']').join(' '):'empty'} | top ${t.top||'-'} | ${t.from==='discard'?'took discard':'drew'} ${t.drew} | played ${t.played.length?t.played.join(' '):'nothing'} | threw ${t.disc||'none (went out)'}${t.flags.length?' | flags: '+t.flags.map(f=>f.msg).join(' / '):''}`);
+      });
+      if(!r.turns&&r.turnCount) L.push(`  (${r.turnCount} turns, ${r.flagCount} coach flags; detail trimmed)`);
+    });
+  });
+  L.push('');
+  L.push('Please review my play. What patterns are costing me the most, and what should I do differently? Point to specific turns.');
+  return L.join('\n');
+}
+
 /* ---------- statistics ---------- */
 const levelFor=s=>{ let L=1; while(s>=150*L*(L+1)) L++; return L; };
 let resetArmed=0;
@@ -1128,13 +1340,13 @@ function renderStats(){
     ['Most rounds in a game',stats.mostRounds],
     ['Average rounds per game',g?(stats.totalRounds/g).toFixed(1):'–']
   ];
-  let h='<div class="sec">Your record</div>'+rows.map(([l,v])=>`<div class="row"><div class="label">${l}</div><div class="num">${v}</div></div>`).join('');
+  let h='<div class="sec">Your stats</div>'+rows.map(([l,v])=>`<div class="row"><div class="label">${l}</div><div class="num">${v}</div></div>`).join('');
   h+=`<div class="sec">Level</div><div class="row"><div class="label">Level</div><div class="num">${L}</div></div>`;
   h+=`<div class="row"><div class="label">Total ⭐<small>Points you score, plus 100 per game won</small></div><div class="num">${stats.stars}</div></div>`;
   h+=`<div class="row" style="border:0;padding-bottom:0"><div class="label">⭐ to next level</div><div class="num">${hi-stats.stars}</div></div>`;
   h+=`<div class="lvl"><i style="width:${Math.round((stats.stars-lo)/(hi-lo)*100)}%"></i></div>`;
   h+=`<button id="resetStats" class="resetbtn">Reset statistics</button>`;
-  $('statsBody').innerHTML=h;
+  $('statsInner').innerHTML=h;
   $('resetStats').onclick=()=>{
     if(Date.now()-resetArmed>3000){ resetArmed=Date.now(); $('resetStats').textContent='Tap again to reset'; $('resetStats').classList.add('armed'); return; }
     Object.keys(stats).forEach(k=>stats[k]=0); saveStats(); renderStats();
