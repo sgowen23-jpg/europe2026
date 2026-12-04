@@ -902,6 +902,10 @@ function toggleSelect(id){
     // 2. the plan adds it to a meld: put down what it depends on, then lay off in order
     const lay=pl&&pl.lays.find(l=>l.id===id);
     if(lay){ playPlanLay(pl,lay); return; }
+    // 2b. any other meld this card makes (including with the Joker): you tapped it, so play it
+    const grp=curGroups.find(g=>g.includes(id)), any=grp?null:bestMeld(hand,true,id,2);
+    const ids=grp||(any&&any.cards.map(c=>c.id));
+    if(ids){ selected=new Set(ids); if(!doMeld()){ selected.clear(); render(); } return; }
     // 3. not in the plan but still fits somewhere: swap for a Joker first, otherwise lay it off
     if(canLayoffNow(0)){
       let i=S.melds.findIndex(m=>swapTarget(m,card)!=null);
@@ -963,6 +967,7 @@ function longPressSelect(id){
 }
 function startDrag(e,src,id,el){
   if(e.button>0||!S) return;
+  if(drag&&drag.started){ drag.els.forEach(o=>o.el.remove()); drag=null; render(); }
   if(src!=='hand'&&!(S.turn===0&&S.phase==='draw')) return;
   if(src==='discard'&&!S.discard.length) return;
   if(src==='hand'){ clearTimeout(window.__lp); window.__lp=setTimeout(()=>{ if(drag&&!drag.started&&drag.id===id){ drag.long=true; longPressSelect(id); } },420); }
@@ -1432,6 +1437,7 @@ function clearHint(){ hintIds.clear(); hintMeld=-1; hintPile=''; }
 /* ---------- render ---------- */
 function render(){
   if(!S) return;
+  if(!drag||!drag.started) document.querySelectorAll('body > .card.dragging').forEach(e=>e.remove());
   if(drag&&drag.started){ drag.pendingRender=true; return; }
   const vw=Math.min(innerWidth,480)-20;
   const hw=Math.round(Math.max(50,Math.min(80,vw/5.1)));
@@ -1496,7 +1502,12 @@ function render(){
   const edge=hw*.22, step=hand.length>1?Math.min(hw*.7,(W-2*edge-hw-gaps*gapW)/(hand.length-1)):0;
   const total=step*(hand.length-1)+hw+gaps*gapW;
   const plan=myPlay()?planPlays(hand,0):null;
-  curGroups=plan?plan.melds:[];
+  curGroups=plan?plan.melds.slice():[];
+  if(plan){
+    const taken=new Set(curGroups.flat().concat(plan.lays.map(l=>l.id)));
+    let rest=hand.filter(c=>!taken.has(c.id));
+    for(;;){ const m=bestMeld(rest,true,null,2); if(!m) break; const ids=m.cards.map(c=>c.id); curGroups.push(ids); rest=rest.filter(c=>!ids.includes(c.id)); }
+  }
   const inGroup=new Set(curGroups.flat());
   const glow=new Set(plan?plan.lays.map(l=>l.id):[]);
   if(!on('glow')){ inGroup.clear(); glow.clear(); }
