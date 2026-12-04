@@ -1484,7 +1484,7 @@ function render(){
   const hw=Math.round(Math.max(50,Math.min(80,vw/5.1)));
   document.documentElement.style.setProperty('--hw',hw+'px');
   document.documentElement.style.setProperty('--mw',Math.round(Math.max(44,Math.min(80,vw/4.8)))+'px');
-  document.documentElement.style.setProperty('--pw',Math.round(Math.max(48,Math.min(62,vw/6.6)))+'px');
+  document.documentElement.style.setProperty('--pw',Math.round(Math.max(60,Math.min(84,vw/4.4)))+'px');
   $('roundInfo').innerHTML=`Round<br><b>${S.round}</b><br>to ${S.opts.target}`;
   $('myScore').textContent=me().score;
   $('meBadge').classList.toggle('turn',S.turn===0&&S.phase!=='over');
