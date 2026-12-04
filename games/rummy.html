@@ -178,7 +178,8 @@
   .modal button,.sheet button.done{background:linear-gradient(#f2cd6a,#e3b448 55%,#c99a2e);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6);border-radius:16px}
 
   /* ---- coach ---- */
-  .coachtip{position:absolute;left:10px;right:10px;top:42px;z-index:25;background:#fffbea;color:#3a2a05;border:2px solid #e3b448;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.35;box-shadow:0 6px 16px rgba(0,0,0,.4);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .25s,transform .25s}
+  .coachtip::after{content:'tap to close';display:block;font-size:10.5px;font-weight:700;color:#a07a2a;margin-top:4px}
+  .coachtip{position:absolute;left:10px;bottom:12px;width:calc(100% - 2*var(--pw) - 54px);max-width:260px;z-index:25;background:#fffbea;color:#3a2a05;border:2px solid #e3b448;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.35;box-shadow:0 6px 16px rgba(0,0,0,.4);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s,transform .25s}
   .coachtip.show{opacity:1;transform:none;pointer-events:auto}
   .coachtip b{color:#8a5a00;margin-right:4px}
   .rating{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:6px 2px 10px}
@@ -1189,6 +1190,7 @@ const COACH={
 };
 function addFlag(t,k,msg){ t.flags.push({k,sev:COACH[k].sev,msg}); }
 function coachDraw(src,c){
+  $('coachTip').classList.remove('show');
   if(!S.gameId) histStartGame();
   const handBefore=me().hand.filter(x=>x.id!==c.id);
   const top=src==='discard'?c:S.discard[S.discard.length-1];
@@ -1251,7 +1253,7 @@ function coachGameEnd(champ){
 let coachTimer=null;
 function showCoachTip(msg){
   const el=$('coachTip'); el.innerHTML=`<b>🎓 Coach</b> ${msg}`; el.classList.add('show');
-  clearTimeout(coachTimer); coachTimer=setTimeout(()=>el.classList.remove('show'),5200);
+  clearTimeout(coachTimer);
 }
 $('coachTip').onclick=()=>$('coachTip').classList.remove('show');
 
