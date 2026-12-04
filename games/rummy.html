@@ -178,7 +178,8 @@
   .modal button,.sheet button.done{background:linear-gradient(#f2cd6a,#e3b448 55%,#c99a2e);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6);border-radius:16px}
 
   /* ---- coach ---- */
-  .coachtip{position:absolute;left:10px;right:10px;top:42px;z-index:25;background:#fffbea;color:#3a2a05;border:2px solid #e3b448;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.35;box-shadow:0 6px 16px rgba(0,0,0,.4);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .25s,transform .25s}
+  .coachtip::after{content:'tap to close';display:block;font-size:10.5px;font-weight:700;color:#a07a2a;margin-top:4px}
+  .coachtip{position:absolute;left:10px;bottom:12px;width:calc(100% - 2*var(--pw) - 54px);max-width:260px;z-index:25;background:#fffbea;color:#3a2a05;border:2px solid #e3b448;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.35;box-shadow:0 6px 16px rgba(0,0,0,.4);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s,transform .25s}
   .coachtip.show{opacity:1;transform:none;pointer-events:auto}
   .coachtip b{color:#8a5a00;margin-right:4px}
   .rating{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:6px 2px 10px}
@@ -279,6 +280,7 @@
           Only take the top discard if it finishes a meld or fits on the table. Otherwise it tells everyone what you're collecting.<br><br>
           Throw away high cards (10s and picture cards) early. If someone goes out they cost you the most.<br><br>
           Watch what your opponents pick up and avoid discarding cards that help them.<br><br>
+          Save your Joker early in a round. It's most useful later, to finish a meld or help you go out. Once someone is down to 3 cards, spend it.<br><br>
           Holding your melds back for a Going Rummy is risky but worth 25 points.
         </div></details>
       </div>
@@ -436,9 +438,14 @@ function glowIds(hand,idx){
   if(canLayoffNow(idx)) for(const c of hand) if(S.melds.some(m=>layoffResult(m,[c]))) ids.add(c.id);
   return ids;
 }
+// Late in a round (someone is close to going out, or your hand is small) a Joker is
+// worth spending. Early on it's worth more held back for a better meld.
+function lateRound(idx,hand){ return hand.length<=4||S.players.some((p,i)=>i!==idx&&p.hand.length<=3); }
 function isPlayable(c,hand,idx){
   if(canLayoffNow(idx)&&S.melds.some(m=>layoffResult(m,[c]))) return true;
-  return !!bestMeld(hand,true,c.id,2);
+  if(bestMeld(hand,false,c.id,2)) return true;            // a real meld without the Joker
+  const pl=planPlays(hand,idx);                           // or part of the best plan
+  return !!pl&&(pl.melds.some(m=>m.includes(c.id))||pl.lays.some(l=>l.id===c.id));
 }
 function rankDist(a,b){
   const d=Math.abs(a.r-b.r), da=a.r===1?Math.abs(14-b.r):99, db=b.r===1?Math.abs(14-a.r):99;
@@ -821,9 +828,9 @@ $('newBtn').onclick=()=>{
 // melds on the table (and the new ones), and keeps the plan that leaves the least.
 let planCache={key:'',plan:null};
 function planPlays(hand,idx){
-  const key=idx+'|'+hand.map(c=>c.id).join(',')+'|'+S.melds.map(m=>m.cards.map(c=>c.id).join('.')).join('/')+'|'+(S.hasMelded[idx]?1:0);
+  const key=idx+'|'+hand.map(c=>c.id).join(',')+'|'+S.melds.map(m=>m.cards.map(c=>c.id).join('.')).join('/')+'|'+(S.hasMelded[idx]?1:0)+'|'+(lateRound(idx,hand)?1:0);
   if(planCache.key===key) return planCache.plan;
-  const T=S.melds.length, layAllowed=S.opts.meldFirst!=='on'||!!S.hasMelded[idx];
+  const T=S.melds.length, layAllowed=S.opts.meldFirst!=='on'||!!S.hasMelded[idx], late=lateRound(idx,hand);
   const cand=[];
   forSubsets(hand,sub=>{ const nj=sub.filter(c=>c.j).length; if(sub.length-nj<2) return; const r=analyze(sub); if(r) cand.push({ids:sub.map(c=>c.id),meld:r}); });
   cand.sort((a,b)=>b.ids.length-a.ids.length);
@@ -844,6 +851,8 @@ function planPlays(hand,idx){
         }
       }
     }
+    // early in a round, only spend a Joker in a meld if it lets you go out
+    if(!late&&rest.length>1&&chosen.some(c=>c.meld.cards.some(x=>x.j))) return;
     const left=rest.reduce((a,c)=>a+val(c),0);
     const score=(rest.length<=1?-1000:0)+left*10+rest.length-chosen.length*0.1;
     if(!best||score<best.score) best={score,melds:chosen.map(c=>c.meld.cards.map(x=>x.id)),lays,rest:rest.map(c=>c.id),T};
@@ -1181,13 +1190,14 @@ const COACH={
 };
 function addFlag(t,k,msg){ t.flags.push({k,sev:COACH[k].sev,msg}); }
 function coachDraw(src,c){
+  $('coachTip').classList.remove('show');
   if(!S.gameId) histStartGame();
   const handBefore=me().hand.filter(x=>x.id!==c.id);
   const top=src==='discard'?c:S.discard[S.discard.length-1];
   S.turnNo=(S.turnNo||0)+1;
   const t={t:S.turnNo,r:S.round,hand:me().hand.map(code),table:S.melds.map(m=>m.cards.map(code).join(' ')),top:code(top),from:src,drew:code(c),played:[],disc:null,flags:[],startHand:me().hand.map(x=>x.id)};
   if(src==='stock'&&top&&!top.j){
-    if(bestMeld(handBefore.concat([top]),true,top.id,2)) addFlag(t,'missedPickup',`The ${code(top)} on the discard pile would have made a meld with your cards.`);
+    if(bestMeld(handBefore.concat([top]),false,top.id,2)) addFlag(t,'missedPickup',`The ${code(top)} on the discard pile would have made a meld with your cards.`);
     else if(canLayoffNow(0)&&S.melds.some(m=>layoffResult(m,[top]))) addFlag(t,'missedPickup',`The ${code(top)} on the discard pile would have fitted a meld on the table.`);
   }
   S.coachTurn=t;
@@ -1243,7 +1253,7 @@ function coachGameEnd(champ){
 let coachTimer=null;
 function showCoachTip(msg){
   const el=$('coachTip'); el.innerHTML=`<b>🎓 Coach</b> ${msg}`; el.classList.add('show');
-  clearTimeout(coachTimer); coachTimer=setTimeout(()=>el.classList.remove('show'),5200);
+  clearTimeout(coachTimer);
 }
 $('coachTip').onclick=()=>$('coachTip').classList.remove('show');
 
