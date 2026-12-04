@@ -64,6 +64,8 @@
   .card .cnt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:800;text-shadow:0 1px 3px #000}
   .hand .card,.pile{touch-action:none}
   .card.dragging{transition:none!important;box-shadow:0 14px 26px rgba(0,0,0,.5)!important;pointer-events:none;will-change:transform}
+  .pile.nudge{animation:nudge .7s ease 2}
+  @keyframes nudge{30%{transform:translateY(-8px) scale(1.04)}60%{transform:none}}
   .pile.over{box-shadow:0 0 0 3px #fff,0 0 18px rgba(255,255,255,.8)}
   .meld.over{border-color:#fff;background:rgba(255,255,255,.18)}
   .felt.over{box-shadow:inset 0 0 0 3px rgba(198,242,78,.7),inset 0 8px 22px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.45)}
@@ -212,6 +214,18 @@
   .turn{font-size:12.5px;padding:5px 8px;margin:3px 0 3px 6px;border-left:3px solid #3fb27f;color:#d8eadf;line-height:1.4}
   .turn.bad{border-left-color:#e3b448}
   .turn .fl{color:#ffe2a6;margin-top:2px}
+
+  .modal{max-height:88dvh;overflow-y:auto}
+  .csum{text-align:left;margin-top:12px;background:#fffbea;color:#3a2a05;border:2px solid #e3b448;border-radius:16px;padding:12px}
+  .cs-hd{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:15px;color:#8a5a00}
+  .cs-hd b{font-size:22px;color:#3a2a05}
+  .cs-v{font-size:13px;font-weight:700;margin-top:4px}
+  .cs-sec{font-size:12px;font-weight:900;color:#8a5a00;margin:10px 0 4px;text-transform:none}
+  .cs-m{font-size:12.5px;font-weight:600;line-height:1.4;padding:4px 0;border-top:1px solid rgba(138,90,0,.15)}
+  .cs-m span{font-weight:800}
+  .cs-more{font-size:12px;font-weight:700;color:#8a5a00;margin-top:2px}
+  .cs-w{font-size:12.5px;line-height:1.4;padding:3px 0}
+  .cs-btn{width:100%;margin-top:10px;background:#3a2a05!important;color:#fff!important;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;font-size:13px;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -226,7 +240,6 @@
     <div class="status" id="status"><span id="statusMsg">Dealing…</span></div>
     <div class="melds" id="table"></div>
     <div class="piles">
-      <div class="coachtip" id="coachTip"><b>🎓 Coach</b>Play your turn and I'll tell you how it went.</div>
       <div class="pile" id="stockPile"><div class="slot" id="stockSlot"></div></div>
       <div class="pile" id="discardPile"><div class="slot" id="discardSlot"></div></div>
     </div>
@@ -264,7 +277,7 @@
           <b>On your turn:</b> tap the draw pile or the discard pile to pick up a card. Then put down any melds, add cards to melds on the table, and finish by discarding one card.<br><br>
           <b>Tap to play:</b> glowing cards are playable. Tap one and its meld goes down, or it's added to a meld on the table (swapping out a Joker if it can). Tap a card you can't use to discard it.<br>
           <b>Drag or flick:</b> drag cards onto the table, a meld or the discard pile. A quick flick up discards a single card.<br>
-          <b>Coach:</b> every turn is saved. Tap 🎓 Coach to see your accuracy, the habits to work on, your game history, and a Share with Claude button for a full review.<br>
+          <b>Coach:</b> every turn is saved. When a game ends you get a summary of your mistakes and what to work on. Tap 🎓 Coach any time to see your accuracy, the habits to work on, your game history, and a Share with Claude button for a full review.<br>
           <b>Pick your own:</b> press and hold cards to select them, then tap the arrow, a meld or the discard pile.<br><br>
           <b>Going out:</b> the round ends when someone plays their last card, either into a meld or as their discard.<br><br>
           <b>Scoring:</b> the winner scores the cards left in everyone else's hand. Ace 1, 2–10 face value, J/Q/K 10, Joker 15. First to the winning score takes the game.<br><br>
@@ -534,7 +547,7 @@ function dealRound(){
   for(let i=0;i<per;i++) for(const p of S.players) p.hand.push(deck.pop());
   S.manual=false; S.discard=[deck.pop()]; S.stock=deck; S.melds=[]; S.picked={}; S.hasMelded={}; S.played={};
   S.turn=(S.dealer+1)%S.players.length; S.phase='draw'; S.drewFromDiscard=null; S.turnFresh=true; S.over=false;
-  if(typeof showCoachTip==='function') showCoachTip(S.round===1?'New game. Check the discard pile before you draw, and save your Joker for later.':'New round. Throw away high cards that don\u2019t connect to anything first.',true);
+  if(false) showCoachTip(S.round===1?'New game. Check the discard pile before you draw, and save your Joker for later.':'New round. Throw away high cards that don\u2019t connect to anything first.',true);
   sortHand(S.players[0].hand);
   selected.clear(); undoStack=[]; clearHint(); pending=null;
   save(); renderAnim($('stockSlot').getBoundingClientRect()); setTimeout(startTurn,550);
@@ -599,6 +612,7 @@ function endRound(winnerIdx){
     $('mTitle').textContent=champ===0?'You win the game! 🎉':`${S.players[champ].name} wins the game`;
     $('mText').textContent=`First to ${target} points.${bonusTxt}${champ===0?' +100 ⭐':''}`;
     $('mBtn').textContent='New game';
+    if(on('coachTips')) $('mTable').insertAdjacentHTML('beforeend',coachSummaryHTML());
   }else{
     $('mTitle').textContent=winnerIdx==null?'Round drawn':(winnerIdx===0?'Round Winner!':`${S.players[winnerIdx].name} wins the round`);
     $('mText').textContent=winnerIdx==null?'Both piles ran dry.':`Playing to ${target}.${bonusTxt}`;
@@ -894,6 +908,11 @@ function drawMsg(prefix){
 let drag=null, dragEndAt=0;
 function toggleSelect(id){
   if(S.phase==='over') return;
+  if(S.turn===0&&S.phase==='draw'){
+    toast('Pick up a card first: tap the draw pile or the discard pile. Then tap your meld.',3200);
+    ['stockPile','discardPile'].forEach(k=>{ const el=$(k); el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); });
+    return;
+  }
   if(myPlay()&&!selected.size){
     const hand=me().hand, card=hand.find(c=>c.id===id);
     const pl=planPlays(hand,0);
@@ -1141,7 +1160,7 @@ const OPT_SPEC=[
   {k:'autoHint',label:'Automatic hints',sub:'After 15 seconds without a tap',tg:1},
   {k:'reactions',label:'Show reactions',sub:'Opponents react with faces',tg:1},
   {k:'textReactions',label:'Show text reactions',sub:'Short chat bubbles',tg:1},
-  {k:'coachTips',label:'Coach box on the table',sub:'Feedback after each of your turns',tg:1}
+  {k:'coachTips',label:'Coach summary after each game',sub:'Where you went wrong and what to work on',tg:1}
 ];
 function buildOpts(){
   let h='';
@@ -1242,8 +1261,7 @@ function coachFinishTurn(disc){
   t.disc=disc?code(disc):null; delete t.startHand;
   const r=curRound(); if(r) r.turns.push(t);
   S.coachTurn=null; saveHist();
-  if(t.flags.length) showCoachTip(t.flags.slice().sort((a,b)=>b.sev-a.sev)[0].msg+(t.flags.length>1?` (+${t.flags.length-1} more in Coach)`:''),false);
-  else showCoachTip(GOOD[Math.floor(Math.random()*GOOD.length)],true);
+  if(false) showCoachTip(t.flags.slice().sort((a,b)=>b.sev-a.sev)[0].msg+(t.flags.length>1?` (+${t.flags.length-1} more in Coach)`:''),false);
 }
 function coachRoundEnd(winnerIdx,left,gained,rummy){
   if(!S.gameId) return;
@@ -1269,7 +1287,29 @@ function showCoachTip(msg,good){
   el.classList.toggle('good',!!good);
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
-function coachVisibility(){ $('coachTip').classList.toggle('hide',!on('coachTips')); }
+function coachVisibility(){}
+// Summary shown when a game ends: accuracy, the biggest mistakes, and what to work on
+function coachSummaryHTML(){
+  const g=curGame(); if(!g) return '';
+  const turns=g.rounds.flatMap(r=>(r.turns||[]).map(t=>({...t,round:r.n})));
+  if(!turns.length) return '';
+  const acc=gameAccuracy(g);
+  const flags=turns.flatMap(t=>t.flags.map(f=>({...f,round:t.round,t:t.t})));
+  const big=flags.filter(f=>f.sev===2), small=flags.filter(f=>f.sev===1);
+  const counts={}; flags.forEach(f=>counts[f.k]=(counts[f.k]||0)+1);
+  const work=Object.entries(counts).sort((a,b)=>b[1]*COACH[b[0]].sev-a[1]*COACH[a[0]].sev).slice(0,2);
+  const verdict=acc>=90?'Excellent game.':acc>=75?'Good game, a few things to tidy up.':acc>=55?'Some costly slips this game.':'Plenty to work on this game.';
+  let h=`<div class="csum"><div class="cs-hd"><span>🎓 Coach summary</span><b>${acc}%</b></div><div class="cs-v">${verdict} ${turns.length} turn${turns.length===1?'':'s'}, ${big.length} big mistake${big.length===1?'':'s'}, ${small.length} small one${small.length===1?'':'s'}.</div>`;
+  const show=big.concat(small).slice(0,4);
+  if(show.length){
+    h+='<div class="cs-sec">Where it went wrong</div>'+show.map(f=>`<div class="cs-m">${f.sev===2?'⚠️':'💡'} <span>Round ${f.round}, turn ${f.t}:</span> ${esc(f.msg)}</div>`).join('');
+    if(flags.length>show.length) h+=`<div class="cs-more">+${flags.length-show.length} more in Coach</div>`;
+  }else h+='<div class="cs-m">✅ No mistakes spotted. Nicely played.</div>';
+  if(work.length) h+='<div class="cs-sec">Work on</div>'+work.map(([k])=>`<div class="cs-w"><b>${COACH[k].title}.</b> ${COACH[k].tip}</div>`).join('');
+  h+='<button class="cs-btn" id="csFull">Full review and Share with Claude</button></div>';
+  setTimeout(()=>{ const b=$('csFull'); if(b) b.onclick=()=>{ $('overlay').classList.remove('show'); openSheet('statsBody'); }; },0);
+  return h;
+}
 
 /* accuracy: each turn starts at 100; big mistakes cost 60, small ones 20 */
 const turnScore=t=>Math.max(0,1-t.flags.reduce((a,f)=>a+(f.sev===2?.6:.2),0));
@@ -1502,7 +1542,7 @@ function render(){
   const gapW=gaps?Math.min(10,Math.max(0,(W-hw*Math.min(hand.length,5))/gaps)):0;
   const edge=hw*.22, step=hand.length>1?Math.min(hw*.7,(W-2*edge-hw-gaps*gapW)/(hand.length-1)):0;
   const total=step*(hand.length-1)+hw+gaps*gapW;
-  const plan=myPlay()?planPlays(hand,0):null;
+  const plan=(S.turn===0&&(S.phase==='play'||S.phase==='draw'))?planPlays(hand,0):null;
   curGroups=plan?plan.melds.slice():[];
   if(plan){
     const taken=new Set(curGroups.flat().concat(plan.lays.map(l=>l.id)));
