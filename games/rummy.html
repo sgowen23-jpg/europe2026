@@ -202,7 +202,7 @@
   </div>
 
   <div class="handwrap">
-    <div class="fabs"><button class="fab" id="meldFab" aria-label="Meld selected cards">↑</button><button class="goout" id="goOut">Go Out</button></div>
+    <div class="fabs"><button class="fab" id="meldFab" aria-label="Meld selected cards">↑</button><button class="goout" id="goOut">Go Out!</button></div>
     <div class="hand" id="hand"></div>
   </div>
 
@@ -597,7 +597,26 @@ async function botTurn(){
           await sleep(750); if(!alive()) return; break; } }
     }
   }
-  for(;;){
+  if(diff!=='easy'){
+    const pl=planPlays(p.hand,idx), placed=[];
+    for(const ids of (pl?pl.melds:[])){
+      const cards=ids.map(i=>p.hand.find(c=>c.id===i)).filter(Boolean), r=analyze(cards); if(!r){ placed.push(-1); continue; }
+      const set=new Set(ids); p.hand=p.hand.filter(c=>!set.has(c.id)); S.melds.push({type:r.type,cards:r.cards}); markPlayed(idx,true); placed.push(S.melds.length-1);
+      setStatus(`${p.name} melded ${r.cards.map(label).join(' ')}`,'bot'); save(); renderAnim(fanRect(idx));
+      if(p.hand.length) react(idx,'meld',0.35);
+      await sleep(800); if(!alive()) return;
+      if(!p.hand.length){ endRound(idx); return; }
+    }
+    for(const l of (pl?pl.lays:[])){
+      const t=l.mi<pl.T?l.mi:placed[l.mi-pl.T], c=p.hand.find(x=>x.id===l.id), r=c&&t>=0&&layoffResult(S.melds[t],[c]);
+      if(!r) continue;
+      S.melds[t].cards=r.cards; p.hand=p.hand.filter(x=>x.id!==c.id); markPlayed(idx,false);
+      setStatus(`${p.name} laid off the ${label(c)}`,'bot'); save(); renderAnim(fanRect(idx));
+      await sleep(550); if(!alive()) return;
+    }
+    if(!p.hand.length){ endRound(idx); return; }
+  }
+  for(;diff==='easy';){
     const m=bestMeld(p.hand,diff!=='easy'||p.hand.length<=4,null,2);
     if(!m) break;
     const ids=new Set(m.cards.map(c=>c.id));
@@ -608,7 +627,7 @@ async function botTurn(){
     await sleep(800); if(!alive()) return;
     if(!p.hand.length){ endRound(idx); return; }
   }
-  let did=canLayoffNow(idx);
+  let did=canLayoffNow(idx)&&diff==='easy';
   while(did&&p.hand.length){
     did=false;
     for(const c of p.hand.slice()){
@@ -678,7 +697,7 @@ function tryDiscard(c,viaFlick){
   setTimeout(nextTurn,420);
   return true;
 }
-$('goOut').onclick=()=>{ if(myPlay()&&me().hand.length===1) tryDiscard(me().hand[0]); };
+$('goOut').onclick=()=>{ if(!myPlay()) return; if(me().hand.length===1) tryDiscard(me().hand[0],true); else goOutAll(); };
 $('meldFab').onclick=()=>doMeld();
 function doMeld(){
   if(!myPlay()) return false;
@@ -734,8 +753,10 @@ function doHint(auto){
     else { hintPile='stock'; setStatus('Hint: draw from the pile','you'); }
     render(); return;
   }
-  const m=bestMeld(h,true,null,2);
-  if(m){ m.cards.forEach(pick); setStatus('Hint: tap the glowing cards to play that meld','you'); render(); return; }
+  const pl=planPlays(h,0);
+  if(pl&&pl.rest.length<=1&&!planEmpty(pl)){ setStatus('Hint: you can go out this turn. Tap Go Out','you'); render(); return; }
+  if(pl&&pl.melds.length){ pl.melds[0].forEach(id=>pick(h.find(c=>c.id===id))); setStatus('Hint: tap the glowing cards to play that meld','you'); render(); return; }
+  if(pl&&pl.lays.length){ const c=h.find(x=>x.id===pl.lays[0].id); pick(c); if(pl.lays[0].mi<pl.T) hintMeld=pl.lays[0].mi; setStatus(`Hint: tap the ${label(c)} to add it to a meld`,'you'); render(); return; }
   if(canLayoffNow(0)) for(const c of h){
     const i=S.melds.findIndex(md=>layoffResult(md,[c]));
     if(i>=0){ pick(c); hintMeld=i; setStatus(`Hint: lay off the ${label(c)} on the highlighted meld`,'you'); render(); return; }
@@ -759,6 +780,53 @@ $('newBtn').onclick=()=>{
   newArmed=0; $('newLbl').textContent='New game'; $('newBtn').classList.remove('armed'); newGame();
 };
 
+/* ---------- planner: best way to play a whole hand ---------- */
+// Tries every combination of melds you could put down, then adds what it can to
+// melds on the table (and the new ones), and keeps the plan that leaves the least.
+let planCache={key:'',plan:null};
+function planPlays(hand,idx){
+  const key=idx+'|'+hand.map(c=>c.id).join(',')+'|'+S.melds.map(m=>m.cards.map(c=>c.id).join('.')).join('/')+'|'+(S.hasMelded[idx]?1:0);
+  if(planCache.key===key) return planCache.plan;
+  const T=S.melds.length, layAllowed=S.opts.meldFirst!=='on'||!!S.hasMelded[idx];
+  const cand=[];
+  forSubsets(hand,sub=>{ const nj=sub.filter(c=>c.j).length; if(sub.length-nj<2) return; const r=analyze(sub); if(r) cand.push({ids:sub.map(c=>c.id),meld:r}); });
+  cand.sort((a,b)=>b.ids.length-a.ids.length);
+  if(cand.length>160) cand.length=160;
+  let best=null, nodes=0;
+  const evaluate=chosen=>{
+    const used=new Set(chosen.flatMap(c=>c.ids));
+    let rest=hand.filter(c=>!used.has(c.id));
+    const melds=S.melds.map(m=>({type:m.type,cards:m.cards.slice()})).concat(chosen.map(c=>({type:c.meld.type,cards:c.meld.cards.slice()})));
+    const lays=[];
+    if(layAllowed||chosen.length){
+      let did=true;
+      while(did){ did=false;
+        for(const c of rest){
+          if(c.j&&rest.length>2) continue;   // keep Jokers unless they help you go out
+          const mi=melds.findIndex(m=>layoffResult(m,[c]));
+          if(mi>=0){ melds[mi].cards=layoffResult(melds[mi],[c]).cards; lays.push({id:c.id,mi}); rest=rest.filter(x=>x.id!==c.id); did=true; break; }
+        }
+      }
+    }
+    const left=rest.reduce((a,c)=>a+val(c),0);
+    const score=(rest.length<=1?-1000:0)+left*10+rest.length-chosen.length*0.1;
+    if(!best||score<best.score) best={score,melds:chosen.map(c=>c.meld.cards.map(x=>x.id)),lays,rest:rest.map(c=>c.id),T};
+  };
+  const dfs=(i,chosen,used)=>{
+    if(++nodes>6000) return;
+    evaluate(chosen);
+    for(let j=i;j<cand.length;j++){
+      const c=cand[j]; if(c.ids.some(x=>used.has(x))) continue;
+      c.ids.forEach(x=>used.add(x)); chosen.push(c);
+      dfs(j+1,chosen,used);
+      chosen.pop(); c.ids.forEach(x=>used.delete(x));
+    }
+  };
+  dfs(0,[],new Set());
+  planCache={key,plan:best};
+  return best;
+}
+const planEmpty=pl=>!pl||(!pl.melds.length&&!pl.lays.length);
 /* ---------- meld groups in hand ---------- */
 let curGroups=[];
 function meldGroups(hand){
@@ -766,30 +834,75 @@ function meldGroups(hand){
   for(;;){ const m=bestMeld(rest,true,null,2); if(!m) break; const ids=m.cards.map(c=>c.id); groups.push(ids); rest=rest.filter(c=>!ids.includes(c.id)); }
   return groups;
 }
-function drawMsg(prefix){ return meldGroups(me().hand).length?`${prefix}. You've got a meld, tap it to play`:prefix; }
+function drawMsg(prefix){
+  const pl=planPlays(me().hand,0);
+  if(pl&&pl.rest.length<=1&&!planEmpty(pl)) return `${prefix}. You can go out! Tap Go Out`;
+  return pl&&pl.melds.length?`${prefix}. You've got a meld, tap it to play`:prefix;
+}
 /* ---------- drag and flick ---------- */
 let drag=null, dragEndAt=0;
 function toggleSelect(id){
   if(S.phase==='over') return;
   if(myPlay()&&!selected.size){
     const hand=me().hand, card=hand.find(c=>c.id===id);
-    // 1. part of a meld in your hand: play it
-    let g=curGroups.find(g=>g.includes(id));
-    if(!g){ const m=bestMeld(hand,true,id,2); if(m) g=m.cards.map(c=>c.id); }
+    const pl=planPlays(hand,0);
+    // 1. part of a meld in the best plan: play that meld
+    const g=pl&&pl.melds.find(m=>m.includes(id));
     if(g){ selected=new Set(g); if(!doMeld()){ selected.clear(); render(); } return; }
-    // 2. fits a meld on the table: swap for a Joker first, otherwise lay it off
+    // 2. the plan adds it to a meld: put down what it depends on, then lay off in order
+    const lay=pl&&pl.lays.find(l=>l.id===id);
+    if(lay){ playPlanLay(pl,lay); return; }
+    // 3. not in the plan but still fits somewhere: swap for a Joker first, otherwise lay it off
     if(canLayoffNow(0)){
       let i=S.melds.findIndex(m=>swapTarget(m,card)!=null);
       if(i<0) i=S.melds.findIndex(m=>layoffResult(m,[card]));
       if(i>=0){ selected=new Set([id]); if(!layOffOn(i,true)){ selected.clear(); render(); } return; }
     }
-    // 3. nothing to do with it: throw it away
+    // 4. nothing to do with it: throw it away
     selected=new Set([id]); hintIds.clear(); hintMeld=-1;
     if(!tryDiscard(card,true)){ selected.clear(); render(); }
     return;
   }
   selected.has(id)?selected.delete(id):selected.add(id);
   hintIds.clear(); hintMeld=-1; pending=null; render();
+}
+function placeMeldIds(ids){
+  const hand=me().hand, cards=ids.map(i=>hand.find(c=>c.id===i)).filter(Boolean);
+  const r=analyze(cards); if(!r) return -1;
+  const set=new Set(ids); me().hand=hand.filter(c=>!set.has(c.id)); S.melds.push({type:r.type,cards:r.cards}); markPlayed(0,true);
+  return S.melds.length-1;
+}
+function playPlanLay(pl,lay){
+  pushUndo();
+  let target=lay.mi;
+  if(lay.mi>=pl.T){ target=placeMeldIds(pl.melds[lay.mi-pl.T]); if(target<0){ undoStack.pop(); return; } }
+  for(const l of pl.lays){
+    if(l.mi!==lay.mi) continue;
+    const c=me().hand.find(x=>x.id===l.id); if(!c) continue;
+    const r=layoffResult(S.melds[target],[c]); if(!r) continue;
+    S.melds[target].cards=r.cards; me().hand=me().hand.filter(x=>x.id!==c.id); markPlayed(0,false);
+    if(l.id===lay.id) break;
+  }
+  selected.clear(); clearHint(); pending=null; sortHand(me().hand); save(); renderAnim();
+  if(!me().hand.length){ endRound(0); return; }
+  setStatus('Added to the meld. Keep going, or discard to end your turn','you');
+}
+let goingOut=false;
+async function goOutAll(){
+  if(goingOut||!myPlay()) return;
+  const pl=planPlays(me().hand,0); if(!pl||pl.rest.length>1) return;
+  goingOut=true; pushUndo();
+  const placed=[];
+  for(const ids of pl.melds){ placed.push(placeMeldIds(ids)); sortHand(me().hand); save(); renderAnim(); await sleep(380); }
+  for(const l of pl.lays){
+    const target=l.mi<pl.T?l.mi:placed[l.mi-pl.T]; const c=me().hand.find(x=>x.id===l.id);
+    const r=c&&target>=0&&layoffResult(S.melds[target],[c]);
+    if(r){ S.melds[target].cards=r.cards; me().hand=me().hand.filter(x=>x.id!==c.id); markPlayed(0,false); save(); renderAnim(); await sleep(300); }
+  }
+  goingOut=false;
+  if(!me().hand.length){ endRound(0); return; }
+  if(me().hand.length===1){ const last=me().hand[0]; selected=new Set([last.id]); if(!tryDiscard(last,true)){ selected.clear(); render(); } return; }
+  render();
 }
 function longPressSelect(id){
   if(!S||S.phase==='over') return;
@@ -1152,9 +1265,11 @@ function render(){
   const gapW=gaps?Math.min(10,Math.max(0,(W-hw*Math.min(hand.length,5))/gaps)):0;
   const edge=hw*.22, step=hand.length>1?Math.min(hw*.7,(W-2*edge-hw-gaps*gapW)/(hand.length-1)):0;
   const total=step*(hand.length-1)+hw+gaps*gapW;
-  curGroups=myPlay()?meldGroups(hand):[];
+  const plan=myPlay()?planPlays(hand,0):null;
+  curGroups=plan?plan.melds:[];
   const inGroup=new Set(curGroups.flat());
-  const glow=(myPlay()&&on('glow'))?glowIds(hand,0):new Set();
+  const glow=new Set(plan?plan.lays.map(l=>l.id):[]);
+  if(!on('glow')){ inGroup.clear(); glow.clear(); }
   let x=Math.max(0,(W-total)/2);
   hand.forEach((c,i)=>{
     const cls=(selected.has(c.id)?'sel ':'')+((hintIds.has(c.id)||c.id===flashId)?'hint ':'')+(inGroup.has(c.id)&&!selected.size&&on('glow')?'mglow ':(glow.has(c.id)&&!inGroup.has(c.id)?'glow ':''))+(c.id===S.drewFromDiscard&&S.turn===0?'locked ':'');
@@ -1170,7 +1285,8 @@ function render(){
 
   const meldOk=myPlay()&&sc.length>=3&&analyze(sc);
   $('meldFab').style.display=meldOk?'block':'none';
-  $('goOut').style.display=(myPlay()&&hand.length===1&&!meldOk)?'block':'none';
+  const canGoOut=myPlay()&&!meldOk&&!selected.size&&(hand.length===1||(plan&&plan.rest.length<=1&&!planEmpty(plan)));
+  $('goOut').style.display=canGoOut?'block':'none';
   $('undoBtn').style.visibility=(assist()&&S.turn===0&&undoStack.length&&S.phase!=='over')?'visible':'hidden';
   $('hintBtn').disabled=!(assist()&&S.turn===0&&S.phase!=='over');
 }
