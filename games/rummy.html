@@ -787,7 +787,8 @@ function layOffOn(i,viaDrag){
 $('felt').addEventListener('click',e=>{ if(e.target===$('felt')||e.target===$('table')){ if(selected.size){ selected.clear(); pending=null; render(); } } });
 $('sortBtn').onclick=()=>{ if(S) S.manual=false; setOpt('sortBy',opts.sortBy==='suit'?'rank':'suit',true); toast(opts.sortBy==='suit'?'Sorted by suit':'Sorted by number'); };
 $('undoBtn').onclick=()=>{
-  if(!assist()||!undoStack.length||S.turn!==0) return;
+  if(!assist()) return;
+  if(!undoStack.length||S.turn!==0){ toast(S.turn!==0?'Wait for your turn':'Nothing to undo yet this turn'); return; }
   S=JSON.parse(undoStack.pop()); sortHand(me().hand); selected.clear(); clearHint(); pending=null; save(); renderAnim();
   setStatus(S.phase==='draw'?'Your turn: pick up a card':'Undone','you');
 };
@@ -1528,7 +1529,8 @@ function render(){
   $('meldFab').style.display=meldOk?'block':'none';
   const canGoOut=myPlay()&&!meldOk&&!selected.size&&(hand.length===1||(plan&&plan.rest.length<=1&&!planEmpty(plan)));
   $('goOut').style.display=canGoOut?'block':'none';
-  $('undoBtn').style.visibility=(assist()&&S.turn===0&&undoStack.length&&S.phase!=='over')?'visible':'hidden';
+  const canUndo=assist()&&S.turn===0&&undoStack.length&&S.phase!=='over';
+  $('undoBtn').style.visibility=assist()?'visible':'hidden'; $('undoBtn').style.opacity=canUndo?'1':'.45';
   $('hintBtn').disabled=!(assist()&&S.turn===0&&S.phase!=='over');
 }
 window.addEventListener('resize',render);
