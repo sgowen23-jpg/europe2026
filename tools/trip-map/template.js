@@ -159,7 +159,7 @@
       '<div class="tm-actions">' +
       '<button class="kids-mode-btn tm-mode" type="button"></button>' +
       '<a class="games-btn diary-btn" href="diary.html">📸 Photo Diary</a>' +
-      '<a class="games-btn" href="games.html">🎮 Games</a>' +
+      '<a class="games-btn" href="games/">🎮 Games</a>' +
       '</div></div>';
 
     var svg = root.querySelector('.tm-map');
