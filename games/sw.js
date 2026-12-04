@@ -1,6 +1,6 @@
 // Service worker for the Hatzing Games app (scope: /games/).
 // Separate from the itinerary app's worker so the games install and run as their own app.
-const CACHE = 'hatzing-games-v9';
+const CACHE = 'hatzing-games-v10';
 const RUNTIME = CACHE + '-runtime';
 const ASSETS = [
   "./",
