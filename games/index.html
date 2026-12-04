@@ -64,14 +64,24 @@
 
   const btn=document.getElementById('installBtn'), help=document.getElementById('iosHelp');
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  // Launched from the installed Games app? (its start_url carries ?app=games)
+  if(new URLSearchParams(location.search).get('app')==='games') try{ sessionStorage.setItem('gamesApp','1'); }catch(e){}
+  let inGamesApp=false; try{ inGamesApp=standalone&&sessionStorage.getItem('gamesApp')==='1'; }catch(e){}
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const link='https://sgowen23-jpg.github.io/europe2026/games/';
   let deferred=null;
-  addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferred=e; if(!standalone) btn.style.display='block'; });
-  addEventListener('appinstalled',()=>{ btn.style.display='none'; deferred=null; });
-  if(isIOS&&!standalone) btn.style.display='block';
+  if(!inGamesApp) btn.style.display='block';
+  addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferred=e; });
+  addEventListener('appinstalled',()=>{ btn.style.display='none'; help.style.display='block'; help.innerHTML='Installed. Look for <b>Games</b> on your home screen.'; deferred=null; });
   btn.onclick=async()=>{
-    if(deferred){ deferred.prompt(); await deferred.userChoice; deferred=null; btn.style.display='none'; }
-    else help.style.display='block';
+    if(deferred){ deferred.prompt(); await deferred.userChoice; deferred=null; return; }
+    let html;
+    if(standalone) html=`You're inside the Hatzing app. To add Games as its own app, open this link in ${isIOS?'Safari':'Chrome'}:<br><b>${link}</b><br><button id="copyLink" style="margin-top:10px;font:inherit;font-weight:800;border:0;border-radius:12px;padding:8px 14px;background:#e3b448;color:#2a2005">Copy link</button>`;
+    else if(isIOS) html='On iPhone: tap the Share button <b>⬆︎</b> at the bottom of Safari, scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.';
+    else html='Tap the <b>⋮</b> menu at the top right of Chrome, then <b>Install app</b> (or <b>Add to Home screen</b> → <b>Install</b>). On Samsung Internet, tap <b>≡</b> then <b>Add page to</b> → <b>Home screen</b>.';
+    help.innerHTML=html; help.style.display='block';
+    const cp=document.getElementById('copyLink');
+    if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(link); cp.textContent='Copied'; }catch(e){ cp.textContent='Copy failed, long-press the link'; } };
   };
   if(standalone) document.querySelector('.back').href='https://sgowen23-jpg.github.io/europe2026/';
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
