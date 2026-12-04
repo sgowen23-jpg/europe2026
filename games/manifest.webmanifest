@@ -3,7 +3,7 @@
   "name": "Hatzing Games",
   "short_name": "Games",
   "description": "Chess and Rummy for the long travel days. Works offline.",
-  "start_url": "./",
+  "start_url": "./?app=games",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
