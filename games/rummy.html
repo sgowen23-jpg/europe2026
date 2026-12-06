@@ -22,7 +22,7 @@
   body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;
     background-color:#6b3e1f;
     background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 2px,transparent 2px 11px),repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 23px),linear-gradient(90deg,#5a3216,#8a5428 30%,#7a4521 62%,#5a3216)}
-  .app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 10px 0}
+  .app{position:fixed;top:0;left:0;right:0;height:var(--appH,100dvh);max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 10px 0}
 
   .top{display:flex;align-items:flex-start;gap:4px;min-height:80px}
   .ico{background:rgba(0,0,0,.25);border:0;color:#f3e9dc;border-radius:10px;width:38px;height:34px;font-size:18px;cursor:pointer;flex:none}
@@ -1576,7 +1576,13 @@ function render(){
   $('undoBtn').style.visibility=assist()?'visible':'hidden'; $('undoBtn').style.opacity=canUndo?'1':'.45';
   $('hintBtn').disabled=!(assist()&&S.turn===0&&S.phase!=='over');
 }
-window.addEventListener('resize',render);
+// Size the app to the space actually visible (Chrome's address bar and Android's
+// gesture bar change it), so the bottom menu never ends up off screen.
+function fitApp(){ const h=(window.visualViewport&&visualViewport.height)||innerHeight; document.documentElement.style.setProperty('--appH',Math.round(h)+'px'); }
+fitApp();
+window.addEventListener('resize',()=>{ fitApp(); render(); });
+if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ fitApp(); render(); });
+window.addEventListener('orientationchange',()=>setTimeout(()=>{ fitApp(); render(); },300));
 /* ---------- boot ---------- */
 buildOpts(); coachVisibility();
 let saved=null;
