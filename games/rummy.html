@@ -273,7 +273,7 @@
       <div class="panel" id="statsBody"><div id="coachBody"></div><div id="statsInner"></div></div>
       <div class="panel" id="rulesBody">
         <details class="rule" open style="border-top:0"><summary>Basic rules</summary><div class="txt">
-          Each player gets 10 cards with 2 players, or 7 cards with 3 or 4. One card starts the discard pile.<br><br>
+          Each player gets 10 cards (you can change this to 7 in Settings → Cards each). One card starts the discard pile.<br><br>
           <b>On your turn:</b> tap the draw pile or the discard pile to pick up a card. Then put down any melds, add cards to melds on the table, and finish by discarding one card.<br><br>
           <b>Tap to play:</b> glowing cards are playable. Tap one and its meld goes down, or it's added to a meld on the table (swapping out a Joker if it can). Tap a card you can't use to discard it.<br>
           <b>Drag or flick:</b> drag cards onto the table, a meld or the discard pile. A quick flick up discards a single card.<br>
@@ -320,11 +320,11 @@
 const SUITS=['S','H','D','C'], SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
 const BOT_NAMES=['Yiayia','Papou','Theia'];
 const SAVE_KEY='hatzing-rummy-v2', OPT_KEY='hatzing-rummy-opts2', STAT_KEY='hatzing-rummy-stats';
-const RULE_KEYS=['players','target','diff','jokers','decks','meldFirst'];
+const RULE_KEYS=['players','target','diff','jokers','decks','meldFirst','handSize'];
 const RUMMY_BONUS=25;
 const $=id=>document.getElementById(id);
 
-let opts={players:'2',target:'150',diff:'normal',jokers:'on',decks:'1',meldFirst:'off',
+let opts={players:'2',target:'150',diff:'normal',jokers:'on',decks:'1',meldFirst:'off',handSize:'10',
   autoSort:'jokers',sortBy:'rank',confirmLay:'on',confirmDiscard:'off',warn:'on',
   glow:'on',coachTips:'on',assist:'on',autoHint:'on',reactions:'on',textReactions:'on'};
 try{ Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY)||'{}')); }catch(e){}
@@ -542,7 +542,7 @@ function newGame(){
 }
 function dealRound(){
   S.round++; S.dealer=(S.dealer+1)%S.players.length;
-  const deck=newDeck(parseInt(S.opts.decks,10),S.opts.jokers==='on'), per=S.players.length===2?10:7;
+  const deck=newDeck(parseInt(S.opts.decks,10),S.opts.jokers==='on'), per=S.opts.handSize==='7'?7:S.opts.handSize==='10'?10:(S.players.length===2?10:7);
   S.players.forEach(p=>p.hand=[]);
   for(let i=0;i<per;i++) for(const p of S.players) p.hand.push(deck.pop());
   S.manual=false; S.discard=[deck.pop()]; S.stock=deck; S.melds=[]; S.picked={}; S.hasMelded={}; S.played={};
@@ -1146,6 +1146,7 @@ const OPT_SPEC=[
   {k:'target',label:'Winning score',sub:'First to reach it wins',seg:[['50','50'],['100','100'],['150','150']]},
   {k:'diff',label:'Opponent skill',seg:[['easy','Easy'],['normal','Normal'],['hard','Hard']]},
   {k:'jokers',label:'Jokers',sub:'Two per deck, wild',tg:1},
+  {k:'handSize',label:'Cards each',sub:'Classic deals 10 for 2 players, 7 for 3 or 4',seg:[['7','7'],['10','10'],['auto','Classic']]},
   {k:'decks',label:'Number of decks',sub:'Duplicates can’t share a meld',seg:[['1','1'],['2','2']]},
   {k:'meldFirst',label:'Require melding first',sub:'Put down your own meld before laying off',tg:1},
   {sec:'Play'},
