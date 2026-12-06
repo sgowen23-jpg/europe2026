@@ -347,12 +347,14 @@ const label=c=>c.j?'Joker':rankLbl(c.r)+SYM[c.s];
 const val=c=>c.j?15:(c.r>=10?10:c.r);
 const SO={S:0,H:1,C:2,D:3};
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]];} return a; }
+// jokers: 'off' = none, 'on' = 2 in total, 'perDeck' = 2 in every deck
 function newDeck(decks,jokers){
   const d=[]; let id=0;
   for(let n=0;n<decks;n++){
     for(const s of SUITS) for(let r=1;r<=13;r++) d.push({id:id++,r,s,j:false});
-    if(jokers){ d.push({id:id++,r:0,s:'',j:true}); d.push({id:id++,r:0,s:'',j:true}); }
   }
+  const nj=jokers==='perDeck'?2*decks:jokers==='on'?2:0;
+  for(let k=0;k<nj;k++) d.push({id:id++,r:0,s:'',j:true});
   return shuffle(d);
 }
 function baseSort(h){
@@ -542,7 +544,7 @@ function newGame(){
 }
 function dealRound(){
   S.round++; S.dealer=(S.dealer+1)%S.players.length;
-  const deck=newDeck(parseInt(S.opts.decks,10),S.opts.jokers==='on'), per=S.opts.handSize==='7'?7:S.opts.handSize==='10'?10:(S.players.length===2?10:7);
+  const deck=newDeck(parseInt(S.opts.decks,10),S.opts.jokers), per=S.opts.handSize==='7'?7:S.opts.handSize==='10'?10:(S.players.length===2?10:7);
   S.players.forEach(p=>p.hand=[]);
   for(let i=0;i<per;i++) for(const p of S.players) p.hand.push(deck.pop());
   S.manual=false; S.discard=[deck.pop()]; S.stock=deck; S.melds=[]; S.picked={}; S.hasMelded={}; S.played={};
@@ -1145,7 +1147,7 @@ const OPT_SPEC=[
   {k:'players',label:'Number of players',sub:'Total, including you',seg:[['2','2'],['3','3'],['4','4']]},
   {k:'target',label:'Winning score',sub:'First to reach it wins',seg:[['50','50'],['100','100'],['150','150']]},
   {k:'diff',label:'Opponent skill',seg:[['easy','Easy'],['normal','Normal'],['hard','Hard']]},
-  {k:'jokers',label:'Jokers',sub:'Two per deck, wild',tg:1},
+  {k:'jokers',label:'Jokers',sub:'Wild cards. With 2 decks, pick 2 in total or 2 per deck',seg:[['off','None'],['on','2'],['perDeck','2 per deck']]},
   {k:'handSize',label:'Cards each',sub:'Classic deals 10 for 2 players, 7 for 3 or 4',seg:[['7','7'],['10','10'],['auto','Classic']]},
   {k:'decks',label:'Number of decks',sub:'Duplicates can’t share a meld',seg:[['1','1'],['2','2']]},
   {k:'meldFirst',label:'Require melding first',sub:'Put down your own meld before laying off',tg:1},
