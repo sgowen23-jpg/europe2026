@@ -226,6 +226,20 @@
   .cs-more{font-size:12px;font-weight:700;color:#8a5a00;margin-top:2px}
   .cs-w{font-size:12.5px;line-height:1.4;padding:3px 0}
   .cs-btn{width:100%;margin-top:10px;background:#3a2a05!important;color:#fff!important;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;font-size:13px;box-shadow:none!important}
+
+  /* ---- open hands ---- */
+  .fan.open.big{height:calc(var(--hw)*1.4 + 4px);overflow:visible}
+  .fan.open.big .card{width:var(--hw);height:calc(var(--hw)*1.4);transform-origin:50% -20%!important}
+  .rinfo{position:relative;z-index:3}
+  .top:has(.fan.big){min-height:calc(var(--hw)*1.4 + 28px)}
+  .opentag{font-size:11px;color:#7fd8ff;font-weight:800}
+  .peek{position:fixed;inset:0;background:rgba(10,6,2,.72);display:none;align-items:center;justify-content:center;z-index:72;padding:16px}
+  .peek.show{display:flex}
+  .peekbox{background:linear-gradient(#245c40,#1a4632);border:2px solid #e3b448;border-radius:20px;padding:16px;width:100%;max-width:420px}
+  .peekhd{font-weight:900;font-size:17px;color:var(--accent);text-align:center;margin-bottom:12px}
+  .peekcards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .peekcards .card{width:58px;height:81px}
+  .peekft{text-align:center;color:var(--muted);font-size:12px;font-weight:700;margin-top:12px}
 </style>
 </head>
 <body>
@@ -306,6 +320,8 @@
   </div>
 </div>
 
+<div class="peek" id="peek"><div class="peekbox"><div class="peekhd" id="peekTitle"></div><div class="peekcards" id="peekCards"></div><div class="peekft">Tap anywhere to close</div></div></div>
+
 <div class="overlay" id="overlay">
   <div class="modal">
     <h2 id="mTitle">Round Winner!</h2>
@@ -326,7 +342,7 @@ const $=id=>document.getElementById(id);
 
 let opts={players:'2',target:'150',diff:'normal',jokers:'on',decks:'1',meldFirst:'off',handSize:'10',
   autoSort:'jokers',sortBy:'rank',confirmLay:'on',confirmDiscard:'off',warn:'on',
-  glow:'on',coachTips:'on',assist:'on',autoHint:'on',reactions:'on',textReactions:'on'};
+  glow:'on',openHands:'off',coachTips:'on',assist:'on',autoHint:'on',reactions:'on',textReactions:'on'};
 try{ Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY)||'{}')); }catch(e){}
 const saveOpts=()=>{ try{localStorage.setItem(OPT_KEY,JSON.stringify(opts));}catch(e){} };
 const on=k=>opts[k]==='on';
@@ -1129,6 +1145,14 @@ document.addEventListener('pointercancel',e=>{ if(drag&&drag.started) endDrag(e)
 $('stockPile').addEventListener('pointerdown',e=>startDrag(e,'stock'));
 $('discardPile').addEventListener('pointerdown',e=>{ if(S&&S.turn===0&&S.phase==='draw') startDrag(e,'discard'); });
 
+/* ---------- open hands ---------- */
+function peekHand(i){
+  const p=S.players[i]; if(!p) return;
+  $('peekTitle').textContent=`${p.name}'s hand · ${p.hand.length} card${p.hand.length===1?'':'s'}`;
+  $('peekCards').innerHTML=baseSort(p.hand).map(c=>`<div class="card">${faceSVG(c)}</div>`).join('');
+  $('peek').classList.add('show');
+}
+$('peek').onclick=()=>$('peek').classList.remove('show');
 /* ---------- sheets ---------- */
 function openSheet(which){
   ['optBody','statsBody','rulesBody'].forEach(id=>$(id).classList.toggle('show',id===which));
@@ -1163,6 +1187,7 @@ const OPT_SPEC=[
   {k:'autoHint',label:'Automatic hints',sub:'After 15 seconds without a tap',tg:1},
   {k:'reactions',label:'Show reactions',sub:'Opponents react with faces',tg:1},
   {k:'textReactions',label:'Show text reactions',sub:'Short chat bubbles',tg:1},
+  {k:'openHands',label:'Open hands',sub:'2-player games only: Yiayia\u2019s cards show face up, full size, so you can learn how she plays',tg:1},
   {k:'coachTips',label:'Coach summary after each game',sub:'Where you went wrong and what to work on',tg:1}
 ];
 function buildOpts(){
@@ -1183,7 +1208,8 @@ function paintOpts(){
   document.querySelectorAll('#optBody .seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===opts[s.dataset.k])));
 }
 function setOpt(k,v){
-  opts[k]=v; saveOpts(); paintOpts(); if(k==='coachTips') coachVisibility();
+  opts[k]=v; saveOpts(); paintOpts();
+  if(k==='openHands'&&v==='on'&&S&&S.gameId&&S.players.length===2){ const g=hist.games.find(g=>g.id===S.gameId); if(g){ g.open=true; saveHist(); } } if(k==='coachTips') coachVisibility();
   if(!S) return;
   if(k==='sortBy'||k==='autoSort'){ sortHand(me().hand); renderAnim(); } else render();
   poke();
@@ -1203,7 +1229,7 @@ const code=c=>c?label(c):'';
 const curGame=()=>hist.games.find(g=>g.id===S.gameId);
 function histStartGame(){
   S.gameId=Date.now(); S.coachTurn=null; S.turnNo=0;
-  hist.games.push({id:S.gameId,start:new Date().toISOString(),opts:{...S.opts},players:S.players.map(p=>p.name),rounds:[],result:null,score:null});
+  hist.games.push({id:S.gameId,open:on('openHands')&&S.players.length===2,start:new Date().toISOString(),opts:{...S.opts},players:S.players.map(p=>p.name),rounds:[],result:null,score:null});
   saveHist();
 }
 function curRound(){
@@ -1338,12 +1364,14 @@ function renderCoach(){
   const list=hist.games.slice().reverse().slice(0,30);
   h+=list.length?list.map(g=>{
     const d=new Date(g.start), acc=gameAccuracy(g);
+    const tag=g.open?' <span class="opentag">👁 open</span>':'';
     const res=g.result==='won'?'<span class="won">Won</span>':g.result==='lost'?'<span class="lost">Lost</span>':'<span class="prog">In progress</span>';
+    const resT=res+tag;
     const rounds=g.rounds.map(r=>{
       const turns=(r.turns||[]).map(t=>`<div class="turn ${t.flags.length?'bad':''}"><div class="tl"><b>T${t.t}</b> ${t.from==='discard'?'took':'drew'} ${esc(t.drew)}${t.played.length?` · played ${esc(t.played.join(' '))}`:''}${t.disc?` · threw ${esc(t.disc)}`:' · went out'}</div>${t.flags.map(f=>`<div class="fl">${f.sev===2?'⚠️':'💡'} ${esc(f.msg)}</div>`).join('')}</div>`).join('');
       return `<details class="rd"><summary>Round ${r.n} · ${r.winner?esc(r.winner)+' went out':'in play'}${r.winner&&r.winner!=='You'?` · you held ${r.myLeft}`:''}${r.winner==='You'?` · +${r.gained}`:''}</summary>${turns||'<div class="turn">No turn detail kept for this round.</div>'}</details>`;
     }).join('');
-    return `<details class="gm"><summary><span>${d.toLocaleDateString(undefined,{day:'numeric',month:'short'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span>${res}<span class="acc">${acc!=null?acc+'%':''}</span></summary>${rounds||'<div class="turn">No rounds yet.</div>'}</details>`;
+    return `<details class="gm"><summary><span>${d.toLocaleDateString(undefined,{day:'numeric',month:'short'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span>${resT}<span class="acc">${acc!=null?acc+'%':''}</span></summary>${rounds||'<div class="turn">No rounds yet.</div>'}</details>`;
   }).join(''):'<div class="coachempty">No games yet.</div>';
   h+='<button id="clearHist" class="resetbtn">Clear history</button>';
   $('coachBody').innerHTML=h;
@@ -1375,7 +1403,7 @@ function exportText(n){
   games.forEach((g,gi)=>{
     const o=g.opts||{};
     L.push('');
-    L.push(`GAME ${gi+1}: ${new Date(g.start).toLocaleString()} · ${g.players.length} players (${g.players.slice(1).join(', ')}), ${o.diff||''} bots, to ${o.target||''}, jokers ${o.jokers||'on'}, ${o.decks||1} deck(s) · result: ${g.result||'unfinished'}${g.scores?` · scores ${g.players.map((p,i)=>p+' '+g.scores[i]).join(', ')}`:''}`);
+    L.push(`GAME ${gi+1}: ${new Date(g.start).toLocaleString()} · ${g.players.length} players (${g.players.slice(1).join(', ')}), ${o.diff||''} bots, to ${o.target||''}, jokers ${o.jokers||'on'}, ${o.decks||1} deck(s) ${g.open?' · played with open hands (bots\u2019 cards visible)':''} · result: ${g.result||'unfinished'}${g.scores?` · scores ${g.players.map((p,i)=>p+' '+g.scores[i]).join(', ')}`:''}`);
     g.rounds.forEach(r=>{
       L.push(` Round ${r.n}: ${r.winner?r.winner+' went out':'not finished'}${r.winner==='You'?`, I scored +${r.gained}${r.rummy?' (Going Rummy)':''}`:r.winner?`, I was left holding ${r.myLeft} pts`:''}`);
       (r.turns||[]).forEach(t=>{
@@ -1495,11 +1523,14 @@ function render(){
   const opps=$('opps'); opps.innerHTML='';
   S.players.forEach((p,i)=>{ if(!i) return;
     const box=document.createElement('div'); box.className='oppbox';
-    const fan=document.createElement('div'); fan.className='fan'; fan.id='fan'+i;
+    const open=on('openHands')&&S.players.length===2;   // open hands is a 2-player learning mode
+    const fan=document.createElement('div'); fan.className='fan'+(open?' open big':''); fan.id='fan'+i;
     box.appendChild(fan); opps.appendChild(box);
-    const n=p.hand.length, W=fan.clientWidth||120, bw=32;
-    const step=n>1?Math.min(16,(W-bw)/(n-1)):0, off=(W-(bw+step*(n-1)))/2;
-    for(let k=0;k<n;k++){ const c=document.createElement('div'); c.className='card'; c.innerHTML=BACK_SVG; c.style.left=(off+k*step)+'px'; c.style.transform=`rotate(${(k-(n-1)/2)*2}deg)`; c.style.transformOrigin='50% 120%'; fan.appendChild(c); }
+    if(open){ box.onclick=()=>peekHand(i); box.style.cursor='pointer'; box.style.maxWidth='none'; }
+    const shown=open?baseSort(p.hand):p.hand;
+    const nOpp=S.players.length-1, n=shown.length, W=open?(opps.clientWidth||300)-14:Math.min(230,((opps.clientWidth||300)-6*(nOpp-1))/nOpp), bw=open?(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hw'))||68):32;
+    const step=n>1?Math.min(open?bw*.7:16,(W-bw)/(n-1)):0, off=(W-(bw+step*(n-1)))/2+(open?7:0);
+    for(let k=0;k<n;k++){ const c=document.createElement('div'); c.className='card'; c.innerHTML=open?faceSVG(shown[k]):BACK_SVG; c.style.left=(off+k*step)+'px'; c.style.transform=open?`rotate(${(-(k-(n-1)/2)*Math.min(2,16/Math.max(n,1))).toFixed(2)}deg)`:`rotate(${(k-(n-1)/2)*2}deg)`; c.style.transformOrigin='50% 120%'; fan.appendChild(c); }
     const bd=document.createElement('div'); bd.className='badge'+(S.turn===i&&S.phase!=='over'?' turn':'');
     bd.innerHTML=`${p.name} <b>${p.score}</b>`; box.appendChild(bd);
     const b=bubbles[i];
