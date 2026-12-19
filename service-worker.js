@@ -10,16 +10,25 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(k => Promise.all(k.map(x => caches.delete(x)))).then(() => self.clients.claim())));
 
-function getKey() {
+const IDLE_MS = 10 * 60 * 1000; // with a pattern set, ask for it again after 10 minutes away
+
+function store(fn) {
   return new Promise(res => {
     const r = indexedDB.open('sam-shell', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('k');
     r.onerror = () => res(null);
-    r.onsuccess = () => {
-      const g = r.result.transaction('k').objectStore('k').get('ck');
-      g.onsuccess = () => res(g.result || null);
-      g.onerror = () => res(null);
-    };
+    r.onsuccess = () => fn(r.result.transaction('k', 'readwrite').objectStore('k'), res);
+  });
+}
+const sget = (s, name) => new Promise(res => { const g = s.get(name); g.onsuccess = () => res(g.result); g.onerror = () => res(null); });
+
+function getKey(navigate) {
+  return store(async (s, res) => {
+    const [ck, pat, at] = [await sget(s, 'ck'), await sget(s, 'pat'), await sget(s, 'at')];
+    if (!ck) return res(null);
+    if (pat && Date.now() - (at || 0) > IDLE_MS) { s.delete('ck'); return res(null); }
+    if (navigate || Date.now() - (at || 0) > 30000) s.put(Date.now(), 'at');
+    res(ck);
   });
 }
 
@@ -35,7 +44,7 @@ function toLock(url) {
 async function serve(req, url) {
   let path = decodeURIComponent(url.pathname.slice(ROOT.length));
   if (path === '' || path.endsWith('/')) path += 'index.html';
-  const key = await getKey();
+  const key = await getKey(req.mode === 'navigate');
   if (!key) return req.mode === 'navigate' ? toLock(url) : new Response('Locked', { status: 403 });
   const r = await fetch(ROOT + 'enc/' + (await idFor(path)) + '.bin', { cache: 'no-cache' });
   if (!r.ok) {

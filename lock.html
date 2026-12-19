@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-AU"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
@@ -11,21 +11,23 @@
 :root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24152b;--ink:#fff;--dim:#a99bb6;--rose:#ff8fa3;--line:#3a2742}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
-main{width:100%;max-width:420px}
-h1{font:300 34px/1.1 system-ui;margin:0 0 6px} p{color:var(--dim);margin:0 0 22px}
-form{display:grid;gap:12px}
+main{width:100%;max-width:420px;text-align:center}
+h1{font:300 32px/1.1 system-ui;margin:0 0 6px} p{color:var(--dim);margin:0 0 18px}
+form{display:grid;gap:12px;text-align:left}
 input{font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-height:52px}
 input:focus{outline:2px solid var(--rose);outline-offset:1px}
 button{font:600 16px system-ui;color:var(--bg);background:var(--rose);border:0;border-radius:12px;padding:14px;min-height:52px;cursor:pointer;width:100%}
 button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);margin-top:12px}
+button.link{background:none;color:var(--dim);text-decoration:underline;min-height:44px;margin-top:8px;font-weight:400}
 button:disabled{opacity:.6}
-.err{color:var(--rose);min-height:1.5em;margin:0}
+.err{color:var(--rose);min-height:1.5em;margin:8px 0 0}
+#pad{width:min(300px,80vw);height:min(300px,80vw);margin:4px auto 0;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 </style></head>
 <body><main>
-<section id="locked" hidden>
+<section id="vPw" hidden>
   <h1>Hatzing</h1>
-  <p>Locked. Enter your password. This device will remember it until you lock it.</p>
+  <p id="pwMsg">Enter your password. You only need it once on each device.</p>
   <form id="f">
     <input type="text" name="username" value="sam" autocomplete="username" hidden>
     <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required>
@@ -33,29 +35,39 @@ button:disabled{opacity:.6}
     <p class="err" id="err" role="alert"></p>
   </form>
 </section>
-<section id="open" hidden>
+<section id="vPat" hidden>
+  <h1 id="patTitle">Hatzing</h1>
+  <p id="patMsg">Draw your pattern</p>
+  <svg id="pad" viewBox="0 0 300 300" aria-label="Pattern grid"></svg>
+  <p class="err" id="patErr" role="alert"></p>
+  <button class="link" id="usePw" type="button">Use password instead</button>
+  <button class="link" id="skipPat" type="button" hidden>Skip, no pattern</button>
+</section>
+<section id="vOpen" hidden>
   <h1>Hatzing</h1>
   <p>Unlocked on this device.</p>
   <button id="cont" type="button">Open</button>
-  <button class="ghost" id="lockbtn" type="button">Lock this device</button>
+  <button class="ghost" id="lockbtn" type="button">Lock now</button>
 </section>
 </main>
 <script>
 const ROOT = '/europe2026/';
 const $ = id => document.getElementById(id);
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const to64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
 const hex = s => Uint8Array.from(s.match(/../g), h => parseInt(h, 16));
 const q = new URLSearchParams(location.search);
 const next = (q.get('next') || '').startsWith(ROOT) && !q.get('next').includes('lock.html') ? q.get('next') : ROOT;
 
+// ---- device storage (shared by all of Sam's locked apps on this site) ----
 function db() {
   return new Promise((res, rej) => { const r = indexedDB.open('sam-shell', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
-async function store(op, v) {
+async function st(op, name, v) {
   const d = await db();
   return new Promise((res, rej) => { const t = d.transaction('k', op === 'get' ? 'readonly' : 'readwrite').objectStore('k');
-    const r = op === 'get' ? t.get('ck') : op === 'put' ? t.put(v, 'ck') : t.delete('ck');
+    const r = op === 'get' ? t.get(name) : op === 'put' ? t.put(v, name) : t.delete(name);
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
 async function worker() {
@@ -65,13 +77,72 @@ async function worker() {
     navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 3000); });
 }
 const go = () => location.replace(next);
+async function startSession(raw) {
+  await st('put', 'ck', await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']));
+  await st('put', 'at', Date.now());
+}
+async function patKey(pattern, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode('pattern:' + pattern), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 300000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
 
-async function show() {
-  if (q.has('relock')) await store('del');
-  const k = await store('get');
-  if (k && !q.has('relock') && q.has('next') && (!q.has('stub') || navigator.serviceWorker.controller)) return go();
-  $('locked').hidden = !!k; $('open').hidden = !k;
-  if (!k) $('pw').focus();
+// ---- pattern pad (3x3, like the Samsung lock screen) ----
+const pad = $('pad'), NS = 'http://www.w3.org/2000/svg', pts = [];
+for (let i = 0; i < 9; i++) { const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', 50 + (i % 3) * 100); c.setAttribute('cy', 50 + Math.floor(i / 3) * 100); c.setAttribute('r', 12);
+  c.setAttribute('fill', '#a99bb6'); pad.appendChild(c); pts.push(c); }
+const line = document.createElementNS(NS, 'polyline');
+line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#ff8fa3'); line.setAttribute('stroke-width', 8);
+line.setAttribute('stroke-linecap', 'round'); line.setAttribute('stroke-linejoin', 'round'); pad.prepend(line);
+let seq = [], drawing = false, onDone = null;
+function xy(e) { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * 300 / r.width, (e.clientY - r.top) * 300 / r.height]; }
+function hit(x, y) { for (let i = 0; i < 9; i++) { const cx = 50 + (i % 3) * 100, cy = 50 + Math.floor(i / 3) * 100;
+  if ((x - cx) ** 2 + (y - cy) ** 2 < 38 ** 2) return i; } return -1; }
+function add(i) { if (i < 0 || seq.includes(i)) return;
+  const last = seq[seq.length - 1];
+  if (last !== undefined) { const mid = (last + i) / 2;   // passing over a middle dot picks it up, like Android
+    if (Number.isInteger(mid) && (last % 3 + i % 3) % 2 === 0 && (Math.floor(last / 3) + Math.floor(i / 3)) % 2 === 0 && !seq.includes(mid)) seq.push(mid); }
+  seq.push(i); if (navigator.vibrate) navigator.vibrate(8); paint(); }
+function paint(x, y) { pts.forEach((c, i) => { c.setAttribute('fill', seq.includes(i) ? '#ff8fa3' : '#a99bb6'); c.setAttribute('r', seq.includes(i) ? 16 : 12); });
+  const p = seq.map(i => `${50 + (i % 3) * 100},${50 + Math.floor(i / 3) * 100}`); if (x !== undefined && drawing) p.push(`${x},${y}`);
+  line.setAttribute('points', p.join(' ')); }
+pad.addEventListener('pointerdown', e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); drawing = true; seq = []; $('patErr').textContent = ''; const [x, y] = xy(e); add(hit(x, y)); paint(x, y); });
+pad.addEventListener('pointermove', e => { if (!drawing) return; const [x, y] = xy(e); add(hit(x, y)); paint(x, y); });
+pad.addEventListener('pointerup', () => { if (!drawing) return; drawing = false; paint(); const s = seq.slice(); setTimeout(() => { seq = []; paint(); }, 250); if (s.length && onDone) onDone(s); });
+
+function view(v) { ['vPw', 'vPat', 'vOpen'].forEach(x => $(x).hidden = x !== v); if (v === 'vPw') $('pw').focus(); }
+
+// ---- flows ----
+let rawAfterPassword = null;
+function askNewPattern() {
+  view('vPat'); $('usePw').hidden = true; $('skipPat').hidden = false;
+  $('patTitle').textContent = 'Set a pattern'; $('patMsg').textContent = 'Draw a pattern for this phone. Use at least 5 dots.';
+  let first = null;
+  onDone = async s => {
+    if (!first) { if (s.length < 5) { $('patErr').textContent = 'Connect at least 5 dots.'; return; }
+      first = s.join('-'); $('patMsg').textContent = 'Draw it again to confirm.'; return; }
+    if (s.join('-') !== first) { first = null; $('patErr').textContent = "Didn't match. Start again."; $('patMsg').textContent = 'Draw a pattern. Use at least 5 dots.'; return; }
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await patKey(first, salt), rawAfterPassword);
+    await st('put', 'pat', { salt: to64(salt), iv: to64(iv), ct: to64(ct) }); await st('put', 'tries', 0);
+    rawAfterPassword = null; await worker().catch(() => {}); go();
+  };
+}
+async function askPattern() {
+  const pat = await st('get', 'pat');
+  view('vPat'); $('usePw').hidden = false; $('skipPat').hidden = true;
+  $('patTitle').textContent = 'Hatzing'; $('patMsg').textContent = 'Draw your pattern';
+  onDone = async s => {
+    try {
+      const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(pat.iv) }, await patKey(s.join('-'), b64(pat.salt)), b64(pat.ct));
+      await st('put', 'tries', 0); await startSession(raw); await worker().catch(() => {}); go();
+    } catch {
+      const t = ((await st('get', 'tries')) || 0) + 1; await st('put', 'tries', t);
+      if (t >= 5) { await st('del', 'pat'); await st('del', 'tries');
+        $('pwMsg').textContent = 'Too many wrong patterns. Enter your password, then set a new pattern.'; view('vPw'); return; }
+      $('patErr').textContent = `Wrong pattern. ${5 - t} ${5 - t === 1 ? 'try' : 'tries'} left.`;
+    }
+  };
 }
 
 $('f').addEventListener('submit', async e => {
@@ -83,18 +154,27 @@ $('f').addEventListener('submit', async e => {
       base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     const w = b64(lock.wrapped);
     const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.slice(0, 12) }, kek, w.slice(12));
-    await store('put', await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']));
     $('pw').value = '';
-    await worker();
-    go();
+    await startSession(raw);
+    if (await st('get', 'pat')) { await worker().catch(() => {}); return go(); }
+    rawAfterPassword = raw; askNewPattern();
   } catch (x) {
     $('err').textContent = 'That password did not work. Try again.';
-    $('go').disabled = false; $('go').textContent = 'Unlock';
-  }
+  } finally { $('go').disabled = false; $('go').textContent = 'Unlock'; }
 });
-$('cont').addEventListener('click', async () => { await worker(); go(); });
-$('lockbtn').addEventListener('click', async () => { await store('del'); show(); });
+$('usePw').addEventListener('click', () => { $('pwMsg').textContent = 'Enter your password.'; view('vPw'); });
+$('skipPat').addEventListener('click', async () => { rawAfterPassword = null; await worker().catch(() => {}); go(); });
+$('cont').addEventListener('click', async () => { await worker().catch(() => {}); go(); });
+$('lockbtn').addEventListener('click', async () => { await st('del', 'ck'); show(); });
 
+async function show() {
+  if (q.has('relock')) await st('del', 'ck');
+  const k = await st('get', 'ck');
+  if (k && q.has('next') && (!q.has('stub') || (navigator.serviceWorker && navigator.serviceWorker.controller))) return go();
+  if (k) return view('vOpen');
+  if (await st('get', 'pat')) return askPattern();
+  view('vPw');
+}
 worker().catch(() => {}).finally(show);
 </script>
 </body></html>
