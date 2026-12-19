@@ -116,12 +116,12 @@ function view(v) { ['vPw', 'vPat', 'vOpen'].forEach(x => $(x).hidden = x !== v);
 let rawAfterPassword = null;
 function askNewPattern() {
   view('vPat'); $('usePw').hidden = true; $('skipPat').hidden = false;
-  $('patTitle').textContent = 'Set a pattern'; $('patMsg').textContent = 'Draw a pattern for this phone. Use at least 5 dots.';
+  $('patTitle').textContent = 'Set a pattern'; $('patMsg').textContent = 'Draw a pattern for this phone. Use at least 4 dots.';
   let first = null;
   onDone = async s => {
-    if (!first) { if (s.length < 5) { $('patErr').textContent = 'Connect at least 5 dots.'; return; }
+    if (!first) { if (s.length < 4) { $('patErr').textContent = 'Connect at least 4 dots.'; return; }
       first = s.join('-'); $('patMsg').textContent = 'Draw it again to confirm.'; return; }
-    if (s.join('-') !== first) { first = null; $('patErr').textContent = "Didn't match. Start again."; $('patMsg').textContent = 'Draw a pattern. Use at least 5 dots.'; return; }
+    if (s.join('-') !== first) { first = null; $('patErr').textContent = "Didn't match. Start again."; $('patMsg').textContent = 'Draw a pattern. Use at least 4 dots.'; return; }
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await patKey(first, salt), rawAfterPassword);
     await st('put', 'pat', { salt: to64(salt), iv: to64(iv), ct: to64(ct) }); await st('put', 'tries', 0);
