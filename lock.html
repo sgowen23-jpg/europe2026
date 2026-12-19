@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+<meta name="theme-color" content="#1a0f1f">
+<link rel="manifest" href="/europe2026/manifest.webmanifest">
+<title>Hatzing</title>
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24152b;--ink:#fff;--dim:#a99bb6;--rose:#ff8fa3;--line:#3a2742}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
+main{width:100%;max-width:420px}
+h1{font:300 34px/1.1 system-ui;margin:0 0 6px} p{color:var(--dim);margin:0 0 22px}
+form{display:grid;gap:12px}
+input{font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-height:52px}
+input:focus{outline:2px solid var(--rose);outline-offset:1px}
+button{font:600 16px system-ui;color:var(--bg);background:var(--rose);border:0;border-radius:12px;padding:14px;min-height:52px;cursor:pointer;width:100%}
+button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);margin-top:12px}
+button:disabled{opacity:.6}
+.err{color:var(--rose);min-height:1.5em;margin:0}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<section id="locked" hidden>
+  <h1>Hatzing</h1>
+  <p>Locked. Enter your password. This device will remember it until you lock it.</p>
+  <form id="f">
+    <input type="text" name="username" value="sam" autocomplete="username" hidden>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required>
+    <button id="go" type="submit">Unlock</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+</section>
+<section id="open" hidden>
+  <h1>Hatzing</h1>
+  <p>Unlocked on this device.</p>
+  <button id="cont" type="button">Open</button>
+  <button class="ghost" id="lockbtn" type="button">Lock this device</button>
+</section>
+</main>
+<script>
+const ROOT = '/europe2026/';
+const $ = id => document.getElementById(id);
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = s => Uint8Array.from(s.match(/../g), h => parseInt(h, 16));
+const q = new URLSearchParams(location.search);
+const next = (q.get('next') || '').startsWith(ROOT) && !q.get('next').includes('lock.html') ? q.get('next') : ROOT;
+
+function db() {
+  return new Promise((res, rej) => { const r = indexedDB.open('sam-shell', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function store(op, v) {
+  const d = await db();
+  return new Promise((res, rej) => { const t = d.transaction('k', op === 'get' ? 'readonly' : 'readwrite').objectStore('k');
+    const r = op === 'get' ? t.get('ck') : op === 'put' ? t.put(v, 'ck') : t.delete('ck');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function worker() {
+  await navigator.serviceWorker.register(ROOT + 'service-worker.js', { scope: ROOT });
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) await new Promise(r => {
+    navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 3000); });
+}
+const go = () => location.replace(next);
+
+async function show() {
+  if (q.has('relock')) await store('del');
+  const k = await store('get');
+  if (k && !q.has('relock') && q.has('next') && (!q.has('stub') || navigator.serviceWorker.controller)) return go();
+  $('locked').hidden = !!k; $('open').hidden = !k;
+  if (!k) $('pw').focus();
+}
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault(); $('err').textContent = ''; $('go').disabled = true; $('go').textContent = 'Unlocking...';
+  try {
+    const lock = await (await fetch(ROOT + 'lock.json', { cache: 'no-cache' })).json();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode($('pw').value), 'PBKDF2', false, ['deriveKey']);
+    const kek = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: hex(lock.salt), iterations: lock.iter, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const w = b64(lock.wrapped);
+    const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.slice(0, 12) }, kek, w.slice(12));
+    await store('put', await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']));
+    $('pw').value = '';
+    await worker();
+    go();
+  } catch (x) {
+    $('err').textContent = 'That password did not work. Try again.';
+    $('go').disabled = false; $('go').textContent = 'Unlock';
+  }
+});
+$('cont').addEventListener('click', async () => { await worker(); go(); });
+$('lockbtn').addEventListener('click', async () => { await store('del'); show(); });
+
+worker().catch(() => {}).finally(show);
+</script>
+</body></html>
